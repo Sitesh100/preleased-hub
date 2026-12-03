@@ -15,11 +15,10 @@ import {
   type Transition,
   type MotionProps,
 } from "framer-motion";
-import { ShieldCheck, BadgeCheck, Clock, Users } from "lucide-react";
+import { ShieldCheck, BadgeCheck, Clock, Users, ArrowRight } from "lucide-react";
 
 import bannerImage from "@/src/assets/images/home.png";
 import jaipurImage from "@/src/assets/images/jaipur.jpg";
-import bannerWebp from "@/src/assets/images/banner.webp";
 import bestDealsImage from "@/src/assets/images/best_deals.png";
 import mumbaiImage from "@/src/assets/images/mumbai.webp";
 import goaHotelImage from "@/src/assets/images/goa hotel.webp";
@@ -58,6 +57,7 @@ const SLIDES = [
     badgeColor: "emerald" as const,
     label: "Structured Asset",
     title: "Running Hotel · Indore",
+    stats: [["Annual rent", "₹96 L"], ["Yield", "8.2%"], ["Lock-in", "9 yrs"]],
    
   },
   {
@@ -66,6 +66,7 @@ const SLIDES = [
     badgeColor: "sky" as const,
     label: "Boutique Property",
     title: "Heritage Haveli · Jaipur",
+    stats: [["Annual rent", "₹62 L"], ["Yield", "8.8%"], ["Lock-in", "10 yrs"]],
     
   },
   {
@@ -74,6 +75,7 @@ const SLIDES = [
     badgeColor: "orange" as const,
     label: "Commercial Asset",
     title: "Business Hotel · Mumbai",
+    stats: [["Annual rent", "₹2.4 Cr"], ["Yield", "7.6%"], ["Lock-in", "12 yrs"]],
   
   },
   {
@@ -82,6 +84,7 @@ const SLIDES = [
     badgeColor: "violet" as const,
     label: "Serviced Apartment",
     title: "Service Suites · Bangalore",
+    stats: [["Annual rent", "₹1.1 Cr"], ["Yield", "9.1%"], ["Lock-in", "9 yrs"]],
    
   },
   {
@@ -90,6 +93,7 @@ const SLIDES = [
     badgeColor: "amber" as const,
     label: "Resort Property",
     title: "Boutique Resort · Goa",
+    stats: [["Annual rent", "₹1.5 Cr"], ["Yield", "8.5%"], ["Lock-in", "10 yrs"]],
    
   },
 ] as const;
@@ -173,7 +177,7 @@ export default function HeroSection() {
     const timer = setInterval(() => {
       setDirection(1);
       setActiveSlide((prev) => (prev + 1) % SLIDES.length);
-    }, 2000);
+    }, 4500); // long enough to read the rent and yield
     return () => clearInterval(timer);
   }, []);
 
@@ -223,8 +227,8 @@ export default function HeroSection() {
   return (
     <section
       ref={sectionRef}
-      className="relative overflow-hidden text-[var(--ink-900)]"
-      style={{ minHeight: "calc(100vh - 80px)", display: "flex", alignItems: "center" }}
+      className="grain relative overflow-hidden text-[var(--ink-900)]"
+      style={{ minHeight: "calc(100dvh - 80px)", display: "flex", alignItems: "center" }}
     >
 
       {/* ── Parallax ambient orb LEFT ── */}
@@ -320,15 +324,15 @@ export default function HeroSection() {
           {/* eyebrow */}
           <motion.div {...fadeIn(0.05)} className="mb-4 flex items-center gap-2.5">
             <span className="h-px w-8 bg-[var(--brand-blue-400)]" />
-            <span className="text-[10.5px] font-semibold uppercase tracking-[0.2em] text-[var(--brand-blue-500)]">
-              India's #1 hospitality real estate platform
+            <span className="text-[13px] font-medium text-[var(--brand-blue-500)]">
+              Hotels, resorts and villas that already pay rent
             </span>
           </motion.div>
 
           {/* headline */}
           <motion.h1
             {...fadeUp(0.1)}
-            className="font-display max-w-[20ch] text-[2.6rem] font-bold leading-[1.04] tracking-[-0.025em] text-[var(--ink-900)] sm:text-[3rem] lg:text-[3.25rem] xl:text-[3.6rem]"
+            className="font-display max-w-[19ch] text-[2.7rem] font-semibold leading-[1.02] tracking-[-0.03em] text-[var(--ink-900)] sm:text-[3rem] lg:text-[3.25rem] xl:text-[3.6rem]"
           >
             Pre-leased, lease-ready &amp; income-generating hospitality assets.
           </motion.h1>
@@ -336,48 +340,62 @@ export default function HeroSection() {
           {/* sub */}
           <motion.p
             {...fadeUp(0.18)}
-            className="mt-5 max-w-[48ch] text-[1rem] leading-tight text-[var(--ink-600)] lg:mt-6 lg:text-[1.0625rem]"
+            className="mt-5 max-w-[48ch] text-[1.0625rem] leading-relaxed text-[var(--ink-600)] lg:mt-6 lg:text-[1.0625rem]"
           >
             PreleaseHub connects verified owners, investors, and operators on one
             focused platform making discovery, structuring, and direct deal closure
             faster and more trusted.
           </motion.p>
 
-          {/* CTA row */}
-          <motion.div {...fadeUp(0.26)} className="mt-8 flex flex-wrap gap-3">
-            {CTA_LINKS.map(({ href, label }, i) => (
+          {/* CTA row: one filled, one outline; sellers get a quieter text link */}
+          <motion.div {...fadeUp(0.26)} className="mt-8 flex flex-wrap items-center gap-3">
+            {CTA_LINKS.slice(0, 2).map(({ href, label }, i) => (
               <Link
                 key={label}
                 href={href}
                 className={[
-                  "inline-flex items-center justify-center rounded-full px-6 py-3 text-[0.875rem] font-semibold transition-all duration-200",
+                  "inline-flex items-center justify-center gap-2 rounded-full px-6 py-3.5 text-[0.9rem] font-semibold transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-blue-500)] focus-visible:ring-offset-2 active:scale-[0.98]",
                   i === 0
-                    ? "bg-[var(--ink-900)] text-white shadow-[0_8px_24px_rgba(13,15,20,0.22)] hover:bg-[var(--ink-700)] hover:shadow-[0_14px_32px_rgba(13,15,20,0.32)] hover:-translate-y-0.5 active:scale-[0.97] active:translate-y-0"
-                    : "border border-[var(--ink-200)] bg-white text-[var(--ink-800)] shadow-[0_2px_12px_rgba(13,15,20,0.07)] hover:border-[var(--brand-blue-300)] hover:bg-[var(--brand-blue-50)] hover:text-[var(--brand-blue-600)] hover:shadow-[0_6px_20px_rgba(61,127,197,0.14)] hover:-translate-y-0.5 active:scale-[0.97] active:translate-y-0",
+                    ? "bg-[var(--navy)] text-white shadow-[0_10px_28px_rgba(7,19,39,0.25)] hover:-translate-y-0.5 hover:bg-[var(--navy-light)]"
+                    : "border border-[var(--brand-blue-200)] bg-white/80 text-[var(--navy)] hover:-translate-y-0.5 hover:border-[var(--brand-blue-400)] hover:bg-white",
                 ].join(" ")}
               >
                 {label}
+                {i === 0 && <ArrowRight className="h-4 w-4" />}
               </Link>
             ))}
           </motion.div>
 
-          {/* trust badges */}
-          <motion.div {...fadeUp(0.33)} className="mt-6 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
-            {TRUST_BADGES.map(({ label, Icon }) => (
-              <span
-                key={label}
-                className="group inline-flex cursor-default items-center gap-2 rounded-full border border-[var(--brand-blue-200)] bg-white/90 px-4 py-2 text-[0.8rem] font-medium text-[var(--ink-700)] shadow-[0_2px_12px_rgba(61,127,197,0.08)] backdrop-blur-sm transition-all duration-200 hover:border-[var(--brand-blue-400)] hover:bg-[var(--brand-blue-50)] hover:shadow-[0_4px_18px_rgba(61,127,197,0.18)] hover:-translate-y-0.5"
-              >
-                <Icon className="h-[13px] w-[13px] shrink-0 text-[var(--brand-blue-400)] transition-colors duration-200 group-hover:text-[var(--brand-blue-600)]" />
-                {label}
-              </span>
-            ))}
+          <motion.div {...fadeUp(0.3)} className="mt-6 flex flex-wrap items-center gap-x-7 gap-y-3">
+        <a
+          href="#earnings"
+          className="group inline-flex items-center gap-2 self-start text-[0.9rem] font-semibold text-[var(--brand-blue-700)] hover:text-[var(--ink-900)]"
+        >
+          <span className="flex h-6 w-6 items-center justify-center rounded-full bg-emerald-100 text-[13px] text-emerald-700">₹</span>
+          <span className="underline decoration-[var(--brand-blue-200)] underline-offset-4 group-hover:decoration-[var(--ink-900)]">See what a hotel could earn you</span>
+        </a>
+            <Link
+              href={CTA_LINKS[2].href}
+              className="text-[0.9rem] font-semibold text-[var(--ink-700)] underline decoration-[var(--ink-200)] underline-offset-[6px] transition hover:text-[var(--navy)] hover:decoration-[var(--navy)]"
+            >
+              Own a hotel? Sell or lease it
+            </Link>
           </motion.div>
+
+          {/* trust points */}
+          <motion.ul {...fadeUp(0.33)} className="mt-7 flex flex-wrap gap-x-6 gap-y-2.5">
+            {TRUST_BADGES.map(({ label, Icon }) => (
+              <li key={label} className="inline-flex items-center gap-2 text-[0.85rem] text-[var(--ink-600)]">
+                <Icon className="h-4 w-4 shrink-0 text-[var(--brand-blue-500)]" strokeWidth={1.75} />
+                {label}
+              </li>
+            ))}
+          </motion.ul>
 
           {/* micro stats — animated counters */}
           <motion.div
             {...fadeUp(0.4)}
-            className="mt-8 flex flex-wrap items-center gap-x-8 gap-y-3 border-t border-[var(--ink-100)] pt-6"
+            className="mt-9 flex flex-wrap items-center gap-x-10 gap-y-3 border-t border-[var(--brand-blue-100)] pt-6"
           >
             {[
               { val: 500, prefix: "",  suffix: "+",   label: "Verified assets" },
@@ -390,7 +408,7 @@ export default function HeroSection() {
                 transition={{ type: "spring", stiffness: 400, damping: 18 }}
                 className="group flex cursor-default flex-col"
               >
-                <span className="font-display text-[1.35rem] font-bold leading-none text-[var(--ink-900)] transition-colors duration-200 group-hover:text-[var(--brand-blue-600)]">
+                <span className="font-display text-[1.75rem] font-semibold leading-none tabular-nums text-[var(--ink-900)] transition-colors duration-200 group-hover:text-[var(--brand-blue-600)]">
                   <AnimatedCounter
                     target={val}
                     prefix={prefix}
@@ -399,7 +417,7 @@ export default function HeroSection() {
                     delay={0.5 + i * 0.12}
                   />
                 </span>
-                <span className="mt-1 text-[11.5px] text-[var(--ink-500)] transition-colors duration-200 group-hover:text-[var(--ink-700)]">
+                <span className="mt-1.5 text-[12.5px] text-[var(--ink-500)] transition-colors duration-200 group-hover:text-[var(--ink-700)]">
                   {label}
                 </span>
               </motion.div>
@@ -485,7 +503,7 @@ export default function HeroSection() {
                     animate={{ opacity: 1, y: 0 }}
                     exit={{ opacity: 0, y: -4 }}
                     transition={{ duration: 0.3 }}
-                    className="text-[10px] font-semibold uppercase tracking-widest text-white/80"
+                    className="text-[11px] font-semibold tracking-wide text-white/85"
                   >
                     {SLIDES[activeSlide].badge}
                   </motion.span>
@@ -526,7 +544,7 @@ export default function HeroSection() {
                       animate={{ opacity: 1, y: 0 }}
                       exit={{ opacity: 0, y: -6 }}
                       transition={{ duration: 0.3 }}
-                      className="text-[9.5px] font-semibold uppercase tracking-[0.18em] text-white/35"
+                      className="text-[12px] font-medium text-white/50"
                     >
                       {SLIDES[activeSlide].label}
                     </motion.p>
@@ -538,13 +556,31 @@ export default function HeroSection() {
                       animate={{ opacity: 1, y: 0 }}
                       exit={{ opacity: 0, y: -8 }}
                       transition={{ duration: 0.35, delay: 0.05 }}
-                      className="mt-1.5 font-display text-[1.125rem] font-bold leading-snug text-white"
+                      className="mt-1 font-display text-[1.35rem] font-semibold leading-snug text-white"
                     >
                       {SLIDES[activeSlide].title}
                     </motion.p>
                   </AnimatePresence>
                 </div>
               </div>
+              <AnimatePresence mode="wait">
+                <motion.dl
+                  key={`stats-${activeSlide}`}
+                  initial={{ opacity: 0, y: 8 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -8 }}
+                  transition={{ duration: 0.35, delay: 0.08 }}
+                  className="mt-4 grid grid-cols-3 gap-px overflow-hidden rounded-xl bg-white/10"
+                >
+                  {SLIDES[activeSlide].stats.map(([k, v]) => (
+                    <div key={k} className="bg-[#0d0f14] px-3 py-2.5">
+                      <dt className="text-[11px] text-white/45">{k}</dt>
+                      <dd className={`mt-0.5 text-[1.05rem] font-bold tabular-nums ${k === "Yield" ? "text-[#5ee39a]" : "text-white"}`}>{v}</dd>
+                    </div>
+                  ))}
+                </motion.dl>
+              </AnimatePresence>
+              <p className="mt-2 text-[10.5px] text-white/35">Indicative figures for this asset type</p>
             </div>
           </motion.div>
         </motion.div>

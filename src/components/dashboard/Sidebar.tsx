@@ -1,90 +1,119 @@
-// src/components/dashboard/Sidebar.tsx
+// src/components/dashboard/Sidebar.tsx — shared by seller, buyer and lessee dashboards.
 'use client';
 
-import { LayoutGrid, MessageSquare, LogOut, ChevronRight } from 'lucide-react';
+import Link from 'next/link';
+import Image from 'next/image';
+import { ChevronLeft, LayoutGrid, LogOut, MessageSquare, type LucideIcon } from 'lucide-react';
+import logo from '@/src/assets/logo/logo.png';
 
 export type NavItem = 'properties' | 'leads';
 
-interface SidebarProps {
-  active: NavItem;
-  onNav: (item: NavItem) => void;
+export interface SidebarItem<T extends string> {
+  id: T;
+  label: string;
+  icon: LucideIcon;
+  count?: number;
+}
+
+const SELLER_ITEMS: SidebarItem<NavItem>[] = [
+  { id: 'properties', label: 'My Properties', icon: LayoutGrid },
+  { id: 'leads', label: 'Lead Inquiries', icon: MessageSquare },
+];
+
+interface SidebarProps<T extends string> {
+  active: T;
+  onNav: (item: T) => void;
   onLogout: () => void;
   open: boolean;
   onToggle: () => void;
+  items?: SidebarItem<T>[];
   accountLabel?: string;
+  accountName?: string;
   accountEmail?: string;
 }
 
-const navItems = [
-  { id: 'properties' as NavItem, label: 'Properties',     icon: LayoutGrid },
-  { id: 'leads'      as NavItem, label: 'Lead Inquiries', icon: MessageSquare },
-];
-
-export default function Sidebar({
+export default function Sidebar<T extends string = NavItem>({
   active,
   onNav,
   onLogout,
   open,
   onToggle,
+  items = SELLER_ITEMS as unknown as SidebarItem<T>[],
   accountLabel = 'Seller Account',
-  accountEmail = 'seller@preleasehub.com',
-}: SidebarProps) {
+  accountName,
+  accountEmail = '',
+}: SidebarProps<T>) {
+  const display = accountName || accountLabel;
   return (
     <aside
-      className={`shrink-0 ${open ? 'w-56' : 'w-16'} transition-all duration-300 bg-black text-white flex flex-col`}
+      className={`shrink-0 ${open ? 'w-60' : 'w-[72px]'} flex flex-col bg-gradient-to-b from-[#0f3557] to-[#0a2540] text-white transition-all duration-300`}
     >
-      {/* Logo / collapse toggle */}
-      
-      <div className="flex items-center justify-between px-4 h-16 border-b border-white/10 shrink-0">
+      <div className="flex h-16 shrink-0 items-center gap-2 border-b border-white/10 px-4">
         {open && (
-         <a href="/"> <span className="text-sm font-black tracking-tight truncate">PrereleaseHub</span></a>
+          <Link href="/" className="flex min-w-0 items-center gap-2">
+            <Image src={logo} alt="PreleaseHub" className="h-9 w-auto rounded-md bg-white px-1.5 py-0.5" />
+          </Link>
         )}
         <button
           onClick={onToggle}
-          className="h-7 w-7 flex items-center justify-center rounded-lg hover:bg-white/10 transition ml-auto"
+          aria-label={open ? 'Collapse sidebar' : 'Expand sidebar'}
+          className="ml-auto flex h-8 w-8 items-center justify-center rounded-lg text-white/70 transition hover:bg-white/10 hover:text-white"
         >
-          <ChevronRight className={`h-4 w-4 transition-transform ${open ? 'rotate-180' : ''}`} />
+          <ChevronLeft className={`h-4 w-4 transition-transform ${open ? '' : 'rotate-180'}`} />
         </button>
       </div>
 
-      {/* Seller info */}
-      {open && (
-        <div className="px-4 py-4 border-b border-white/10">
-          <div className="flex items-center gap-2.5">
-            <div className="h-8 w-8 rounded-full bg-white text-black flex items-center justify-center text-xs font-black shrink-0">
-              {accountLabel.charAt(0).toUpperCase()}
-            </div>
-            <div className="overflow-hidden">
-              <p className="text-xs font-bold leading-tight truncate">{accountLabel}</p>
-              <p className="text-[10px] text-white/40 truncate">{accountEmail}</p>
-            </div>
+      <div className={`border-b border-white/10 ${open ? 'px-4' : 'px-3'} py-4`}>
+        <div className="flex items-center gap-3">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-sky-400 to-blue-600 text-sm font-bold shadow-inner">
+            {display.charAt(0).toUpperCase()}
           </div>
+          {open && (
+            <div className="min-w-0">
+              <p className="truncate text-sm font-semibold leading-tight">{display}</p>
+              <p className="mt-0.5 inline-block rounded-full bg-white/10 px-2 py-0.5 text-[10px] font-medium text-sky-200">
+                {accountLabel}
+              </p>
+              {accountEmail && <p className="mt-1 truncate text-[11px] text-white/50">{accountEmail}</p>}
+            </div>
+          )}
         </div>
-      )}
+      </div>
 
-      {/* Nav */}
-      <nav className="flex-1 py-3 space-y-0.5 px-2">
-        {navItems.map(({ id, label, icon: Icon }) => (
-          <button
-            key={id}
-            onClick={() => onNav(id)}
-            className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all
-              ${active === id
-                ? 'bg-white text-black'
-                : 'text-white/60 hover:bg-white/10 hover:text-white'
+      <nav className="flex-1 space-y-1 px-3 py-4">
+        {open && <p className="px-3 pb-2 text-[10px] font-semibold uppercase tracking-[0.2em] text-white/40">Menu</p>}
+        {items.map(({ id, label, icon: Icon, count }) => {
+          const isActive = active === id;
+          return (
+            <button
+              key={id}
+              onClick={() => onNav(id)}
+              title={label}
+              className={`flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-all ${
+                isActive ? 'bg-white text-[#0f3557] shadow-sm' : 'text-white/70 hover:bg-white/10 hover:text-white'
               }`}
-          >
-            <Icon className="h-4 w-4 shrink-0" />
-            {open && <span className="truncate">{label}</span>}
-          </button>
-        ))}
+            >
+              <Icon className="h-4 w-4 shrink-0" />
+              {open && <span className="flex-1 truncate text-left">{label}</span>}
+              {open && count !== undefined && (
+                <span
+                  className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                    isActive ? 'bg-[#0f3557] text-white' : 'bg-white/15 text-white'
+                  }`}
+                >
+                  {count}
+                </span>
+              )}
+            </button>
+          );
+        })}
       </nav>
 
-      {/* Logout */}
-      <div className="px-2 pb-4 border-t border-white/10 pt-3">
+      <div className="border-t border-white/10 px-3 pb-4 pt-3">
         <button
           onClick={onLogout}
-          className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-white/60 hover:bg-white/10 hover:text-white transition-all"
+          title="Logout"
+          className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-white/70 transition-all hover:bg-red-500/20 hover:text-white"
         >
           <LogOut className="h-4 w-4 shrink-0" />
           {open && <span>Logout</span>}

@@ -2,307 +2,106 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { CalendarCheck2, RefreshCw, Users } from 'lucide-react';
+import { BellRing, CalendarCheck, Handshake, Inbox, UserCheck, Users } from 'lucide-react';
+import LeadProgress from './LeadProgress';
 import StatCard from './StatCard';
 import Badge from './Badge';
-import {
-  IGetSellerReceivedInquiriesQueryResponse,
-  IMyInquiryItem,
-  useGetSellerReceivedInquiriesQuery,
-  useSellerRequestMeetingMutation,
-} from '@/src/redux/features/property/propertyApi';
+import { useGetSellerReceivedInquiriesQuery } from '@/src/redux/features/property/propertyApi';
+import Pagination, { pageInfo } from "@/src/components/shared/Pagination";
 
-type InquiryCard = {
+
+// Lister view of a lead: no prospect phone — PreleaseHub's agent coordinates both sides separately.
+type ListerLead = {
   id: string;
-  property: string;
-  leadType: string;
-  customerName: string;
+  property_name: string;
+  property_code: string;
+  name: string;
+  prospect_role: string;
+  interest: string;
   budget: string;
-  purpose: string;
   timeline: string;
-  hasMeetingRequest: boolean;
-  connectRequested: boolean;
-  summary: string;
   status: string;
-  contactState: string;
-  meetLink: string | null;
+  agent_name: string;
+  visit_planned: boolean;
+  visit_date: string;
+  created_at: string;
+  activities: { title: string; detail: string; at: string }[];
 };
 
-function asRecord(value: unknown): Record<string, unknown> | null {
-  if (!value || typeof value !== 'object') {
-    return null;
-  }
-
-  return value as Record<string, unknown>;
-}
-
-function firstText(...values: unknown[]): string | null {
-  for (const value of values) {
-    if (typeof value === 'string' && value.trim()) {
-      return value.trim();
-    }
-
-    if (typeof value === 'number') {
-      return String(value);
-    }
-  }
-
-  return null;
-}
-
-function extractInquiries(
-  response: IGetSellerReceivedInquiriesQueryResponse | undefined
-): IMyInquiryItem[] {
-  if (Array.isArray(response)) {
-    return response;
-  }
-
-  if (!response || typeof response !== 'object') {
-    return [];
-  }
-
-  const data = (response as { data?: unknown }).data;
-  if (Array.isArray(data)) {
-    return data as IMyInquiryItem[];
-  }
-
-  const results = (response as { results?: unknown }).results;
-  if (Array.isArray(results)) {
-    return results as IMyInquiryItem[];
-  }
-
-  return [];
-}
-
-function parseBoolean(value: unknown): boolean {
-  if (typeof value === 'boolean') {
-    return value;
-  }
-  if (typeof value === 'string') {
-    return ['true', '1', 'yes'].includes(value.toLowerCase());
-  }
-  if (typeof value === 'number') {
-    return value === 1;
-  }
-  return false;
-}
-
-function normalizeInquiries(items: IMyInquiryItem[]): InquiryCard[] {
-  return items.map((item, index) => {
-    const record = asRecord(item) ?? {};
-    const propertyRecord = asRecord(record.property);
-    const propertyDetailsRecord = asRecord(record.property_details);
-    const buyerDetailsRecord = asRecord(record.buyer_details);
-    const sellerDetailsRecord = asRecord(record.seller_details);
-    const status = firstText(record.status, record.inquiry_status, record.state) ?? 'Submitted';
-    const contactState =
-      firstText(record.contact_state, record.contact_visibility, record.contactStatus) ??
-      'Contact hidden';
-    const meetLink = firstText(record.meet_link, record.meetLink, record.google_meet_link);
-
-    return {
-      id:
-        firstText(record.id, record.inquiry_id, record.uuid, record.slug) ??
-        `${index + 1}`,
-      property:
-        firstText(
-          record.property_title,
-          record.property_name,
-          record.title,
-          propertyDetailsRecord?.property_name,
-          propertyRecord?.title,
-          propertyRecord?.property_name,
-          propertyRecord?.name
-        ) ?? `Inquiry #${index + 1}`,
-      leadType:
-        firstText(
-          record.lead_type,
-          record.role,
-          record.inquiry_type,
-          record.user_role,
-          buyerDetailsRecord?.role
-        ) ?? 'N/A',
-      customerName:
-        firstText(
-          record.buyer_name,
-          record.customer_name,
-          record.user_name,
-          buyerDetailsRecord?.user_name,
-          sellerDetailsRecord?.user_name
-        ) ?? 'N/A',
-      budget: firstText(record.budget, record.offer_amount, record.expected_price_rent) ?? 'Not specified',
-      purpose: firstText(record.purpose, record.intent, record.category) ?? 'Not specified',
-      timeline:
-        firstText(
-          record.created_at,
-          record.createdAt,
-          record.timeline,
-          record.expected_timeline,
-          record.expected_closure_timeline,
-          record.updated_at,
-          record.updatedAt
-        ) ?? 'Not specified',
-      hasMeetingRequest: parseBoolean(
-        record.has_meeting_request ?? record.meeting_requested ?? record.is_meeting_requested
-      ),
-      connectRequested: parseBoolean(record.connect_requested ?? record.is_connect_requested),
-      summary: firstText(record.summary, record.message, record.note, record.description) ?? 'No summary available.',
-      status,
-      contactState,
-      meetLink,
-    };
-  });
-}
+const fmt = (iso: string) => {
+  const d = new Date(iso);
+  return Number.isNaN(d.getTime()) ? iso : d.toLocaleString();
+};
 
 function getErrorMessage(error: unknown): string {
-  const errorRecord = asRecord(error);
-  const data = asRecord(errorRecord?.data);
-  return (
-    firstText(data?.message, errorRecord?.error, errorRecord?.status) ??
-    'Unable to load lead inquiries right now.'
-  );
-}
-
-function isMeetingScheduled(lead: InquiryCard): boolean {
-  return lead.status.trim().toLowerCase() === 'meeting scheduled';
+  const message = (error as { data?: { message?: string } })?.data?.message;
+  return message ?? 'Unable to load enquiries right now.';
 }
 
 export default function LeadsTab() {
-  const { data, isLoading, isError, error, refetch } = useGetSellerReceivedInquiriesQuery();
-  const [sellerRequestMeeting, { isLoading: isMeetingRequestLoading }] = useSellerRequestMeetingMutation();
-  const [activeMeetingRequestId, setActiveMeetingRequestId] = useState<string | null>(null);
-  const [actionFeedback, setActionFeedback] = useState<string | null>(null);
-  const [actionError, setActionError] = useState<string | null>(null);
+  const [page, setPage] = useState(1);
+  const { data, isLoading, isFetching, isError, error } = useGetSellerReceivedInquiriesQuery({ page, page_size: 10 });
+  // Counts over every page, from the server.
+  const summary = ((data as { summary?: Record<string, number> } | undefined)?.summary ?? {}) as Record<string, number>;
+  const n = (k: string) => String(summary[k] ?? 0);
 
-  const inquiries = useMemo(() => normalizeInquiries(extractInquiries(data)), [data]);
-  const requestCenterItems = useMemo(
+  const leads = useMemo(() => {
+    const list = (data as { data?: unknown } | undefined)?.data;
+    return Array.isArray(list) ? (list as ListerLead[]) : [];
+  }, [data]);
+
+  const updates = useMemo(
     () =>
-      inquiries.filter(
-        (item) =>
-          item.connectRequested ||
-          item.hasMeetingRequest ||
-          isMeetingScheduled(item) ||
-          Boolean(item.meetLink)
-      ),
-    [inquiries]
-  );
-  const sharedContactsCount = useMemo(
-    () => inquiries.filter((item) => item.contactState.toLowerCase() !== 'contact hidden').length,
-    [inquiries]
-  );
-  const topMeetLink = useMemo(
-    () => requestCenterItems.find((item) => Boolean(item.meetLink))?.meetLink ?? null,
-    [requestCenterItems]
+      leads
+        .flatMap((l) => l.activities.map((a) => ({ ...a, lead: l })))
+        .sort((a, b) => b.at.localeCompare(a.at))
+        .slice(0, 8),
+    [leads]
   );
 
-  async function handleMeetingRequest(lead: InquiryCard) {
-    const leadId = lead.id.trim();
-    if (!leadId) {
-      setActionError('Lead id is missing. Unable to request meeting.');
-      return;
-    }
-
-    setActionError(null);
-    setActionFeedback(null);
-    setActiveMeetingRequestId(leadId);
-
-    try {
-      const response = await sellerRequestMeeting({ id: leadId }).unwrap();
-      setActionFeedback(response.message ?? 'Meeting request sent successfully.');
-      await refetch();
-    } catch (err) {
-      setActionError(getErrorMessage(err));
-    } finally {
-      setActiveMeetingRequestId(null);
-    }
-  }
-
-  
+  const empty = (text: string) => (
+    <div className="mt-5 rounded-2xl border border-dashed border-slate-200 bg-slate-50 p-8 text-center text-sm text-slate-400">
+      {text}
+    </div>
+  );
 
   return (
     <div className="space-y-6">
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <StatCard label="Qualified Leads" value={String(inquiries.length)} sub="visible to seller" />
-        <StatCard
-          label="Meeting Requests"
-          value={String(inquiries.filter((item) => item.hasMeetingRequest).length)}
-          sub="from your inquiries"
-        />
-        <StatCard
-          label="Connect Requests"
-          value={String(inquiries.filter((item) => item.connectRequested).length)}
-          sub="from your inquiries"
-        />
-        <StatCard label="Shared Contacts" value={String(sharedContactsCount)} sub="admin approval required" />
+        <StatCard label="Enquiries" value={n('total')} sub="on my listings" icon={Inbox} tone="blue" />
+        <StatCard label="Agent Assigned" value={n('assigned')} sub="PreleaseHub relationship manager" icon={UserCheck} tone="violet" />
+        <StatCard label="Visits Coordinated" value={n('visits')} sub="arranged by your agent" icon={CalendarCheck} tone="amber" />
+        <StatCard label="Deals Closed" value={n('won')} sub="won enquiries" icon={Handshake} tone="green" />
       </div>
 
-      <section className="rounded-3xl border border-black/10 bg-white p-5 sm:p-6">
+      <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
         <div className="flex items-start gap-3">
-          <div className="mt-0.5 flex h-8 w-8 items-center justify-center rounded-full bg-[#f2f4f8] text-[#111827]">
-            <RefreshCw className="h-4 w-4" />
+          <div className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-600">
+            <BellRing className="h-4 w-4" />
           </div>
           <div>
-            <h2 className="text-2xl font-black text-black leading-tight">Connection &amp; Meeting Request Center</h2>
+            <h2 className="text-lg font-bold leading-tight text-slate-900">Updates from PreleaseHub</h2>
             <p className="text-sm text-gray-500 mt-1">
-              Track seller-raised connect requests after admin shares a lead summary.
+              You receive these separately on WhatsApp. You are never placed in a group with the interested party —
+              your agent contacts you directly for availability, terms and visits.
             </p>
           </div>
         </div>
 
-        {topMeetLink ? (
-          <div className="mt-4 rounded-2xl border border-emerald-200 bg-emerald-50 p-4">
-            <p className="text-sm font-bold text-emerald-800">Join this meet</p>
-            <a
-              href={topMeetLink}
-              target="_blank"
-              rel="noreferrer"
-              className="mt-1 block text-sm font-semibold text-emerald-700 underline break-all"
-            >
-              {topMeetLink}
-            </a>
-          </div>
-        ) : null}
-
-        {isLoading ? (
-          <div className="mt-5 rounded-2xl border border-dashed border-black/10 bg-[#fafafa] p-6 text-center text-sm text-gray-400">
-            Loading inquiry requests...
-          </div>
-        ) : isError ? (
+        {isLoading ? empty('Loading updates...') : isError ? (
           <div className="mt-5 rounded-2xl border border-dashed border-red-200 bg-red-50 p-6 text-center text-sm text-red-600">
             {getErrorMessage(error)}
           </div>
-        ) : requestCenterItems.length === 0 ? (
-          <div className="mt-5 rounded-2xl border border-dashed border-black/10 bg-[#fafafa] p-6 text-center text-sm text-gray-400">
-            No connect or meeting requests yet.
-          </div>
-        ) : (
+        ) : updates.length === 0 ? empty('No updates yet.') : (
           <div className="mt-5 space-y-3">
-            {requestCenterItems.map((request) => (
-              <div key={request.id} className="rounded-2xl border border-black/10 p-4">
-                <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+            {updates.map((u, i) => (
+              <div key={`${u.lead.id}-${i}`} className="relative rounded-xl border-l-4 border-[#1a6db5] bg-slate-50 p-4">
+                <div className="flex flex-col gap-1 sm:flex-row sm:items-start sm:justify-between">
                   <div>
-                    <p className="text-lg font-black leading-tight text-black">{request.property}</p>
-                    <p className="mt-1 text-sm text-[#5b6b84]">
-                      Lead Type: {request.leadType} • Customer: {request.customerName}
-                    </p>
-                    <p className="mt-1 text-sm text-[#5b6b84]">
-                      Interest Time: {request.timeline}
-                    </p>
-                    {isMeetingScheduled(request) && request.meetLink ? (
-                      <p className="mt-2 text-sm text-[#0b6bcb]">
-                        Meet link:{' '}
-                        <a
-                          href={request.meetLink}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="font-semibold underline break-all"
-                        >
-                          {request.meetLink}
-                        </a>
-                      </p>
-                    ) : null}
+                    <p className="text-sm font-semibold text-slate-900">{u.title} · <span className="text-[#1a6db5]">{u.lead.property_code}</span></p>
+                    <p className="mt-1 text-sm text-slate-500">{u.detail}</p>
                   </div>
-                  <Badge status={request.status} />
+                  <span className="text-xs text-gray-400 shrink-0">{fmt(u.at)}</span>
                 </div>
               </div>
             ))}
@@ -310,82 +109,59 @@ export default function LeadsTab() {
         )}
       </section>
 
-      <section className="rounded-3xl border border-black/10 bg-white p-5 sm:p-6">
+      <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
         <div className="flex items-start gap-3">
-          <div className="mt-0.5 flex h-8 w-8 items-center justify-center rounded-full bg-[#f2f4f8] text-[#111827]">
+          <div className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-600">
             <Users className="h-4 w-4" />
           </div>
           <div>
-            <h2 className="text-2xl font-black text-black leading-tight">Interested Leads Visible to Seller</h2>
+            <h2 className="text-lg font-bold leading-tight text-slate-900">Enquiries on My Listings</h2>
             <p className="text-sm text-gray-500 mt-1">
-              Seller sees qualified lead summary. Contact details remain hidden until admin approves connect.
+              Interested party contact details stay with PreleaseHub. Your assigned agent coordinates every call,
+              meeting and site visit.
             </p>
           </div>
         </div>
 
-        <div className="mt-5 space-y-3">
-          {actionFeedback ? (
-            <div className="rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-700">
-              {actionFeedback}
-            </div>
-          ) : null}
-          {actionError ? (
-            <div className="rounded-2xl border border-red-200 bg-red-50 p-4 text-sm text-red-600">
-              {actionError}
-            </div>
-          ) : null}
-          {isLoading ? (
-            <div className="rounded-2xl border border-dashed border-black/10 bg-[#fafafa] p-6 text-center text-sm text-gray-400">
-              Loading lead inquiries...
-            </div>
-          ) : isError ? (
-            <div className="rounded-2xl border border-dashed border-red-200 bg-red-50 p-6 text-center text-sm text-red-600">
-              {getErrorMessage(error)}
-            </div>
-          ) : inquiries.length === 0 ? (
-            <div className="rounded-2xl border border-dashed border-black/10 bg-[#fafafa] p-6 text-center text-sm text-gray-400">
-              No inquiries found.
-            </div>
-          ) : (
-            inquiries.map((lead) => (
-            <div
-              key={lead.id}
-              className="rounded-2xl border border-black/10 p-5"
-            >
-              <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
-                <div>
-                  <p className="text-2xl font-black leading-tight text-black">{lead.property}</p>
-                  <p className="mt-2 text-sm text-[#5b6b84]">
-                    Lead type: {lead.leadType} • Customer: {lead.customerName}
-                  </p>
-                  <p className="text-sm text-[#5b6b84] mt-1">
-                    Interest time: {lead.timeline} • Meeting request: {lead.hasMeetingRequest ? 'Yes' : 'No'}
-                  </p>
-                  <p className="mt-2 text-sm text-[#5b6b84]">Summary: {lead.summary}</p>
-                  <div className="mt-3 flex flex-wrap items-center gap-2">
-                    <Badge status={lead.status} />
-                    <span className="inline-flex items-center gap-1 rounded-full border border-black/10 bg-[#f7f8fa] px-3 py-1 text-xs text-gray-500">
-                      <CalendarCheck2 className="h-3.5 w-3.5" />
-                      {lead.contactState}
-                    </span>
+        {isLoading ? empty('Loading enquiries...') : isError ? (
+          <div className="mt-5 rounded-2xl border border-dashed border-red-200 bg-red-50 p-6 text-center text-sm text-red-600">
+            {getErrorMessage(error)}
+          </div>
+        ) : leads.length === 0 ? empty('No enquiries yet.') : (
+          <div className="mt-5 space-y-3">
+            {leads.map((lead) => (
+              <div key={lead.id} className="rounded-2xl border border-slate-200 p-5 transition hover:border-blue-200 hover:shadow-sm">
+                <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
+                  <div>
+                    <p className="text-lg font-bold leading-tight text-slate-900">{lead.property_name}</p>
+                    <p className="mt-2 text-sm text-slate-500">
+                      Enquiry {lead.id} • {lead.property_code} • {lead.name} ({lead.prospect_role})
+                    </p>
+                    <p className="text-sm text-slate-500 mt-1">
+                      Interest: {lead.interest} • Budget: {lead.budget} • Timeline: {lead.timeline}
+                    </p>
+                    <p className="text-sm text-slate-500 mt-1">
+                      Received: {fmt(lead.created_at)}
+                      {lead.visit_planned ? ` • Visit: ${lead.visit_date || 'date to be confirmed'}` : ''}
+                    </p>
+                    <div className="mt-3 flex flex-wrap items-center gap-2">
+                      <Badge status={lead.status} />
+                      <span className="inline-flex items-center gap-1 rounded-full border border-black/10 bg-[#f7f8fa] px-3 py-1 text-xs text-gray-500">
+                        <UserCheck className="h-3.5 w-3.5" />
+                        {lead.agent_name || 'Awaiting allocation'}
+                      </span>
+                    </div>
                   </div>
                 </div>
-
-                {!isMeetingScheduled(lead) && (
-                  <div className="flex items-center gap-2 md:pt-1">
-                    <button
-                      disabled={isMeetingRequestLoading}
-                      onClick={() => handleMeetingRequest(lead)}
-                      className="h-10 rounded-xl bg-[#0b6bcb] px-4 text-xs font-bold text-white transition hover:bg-[#0959a8] disabled:cursor-not-allowed disabled:opacity-60"
-                    >
-                      {isMeetingRequestLoading && activeMeetingRequestId === lead.id ? 'Requesting...' : 'Meet Request'}
-                    </button>
-                  </div>
-                )}
+                <div className="mt-4 border-t border-slate-100 pt-4">
+                  <LeadProgress status={lead.status} />
+                </div>
               </div>
-            </div>
-            ))
-          )}
+            ))}
+          </div>
+        )}
+        <div className={isFetching ? 'opacity-60' : ''}>
+          <Pagination pagination={pageInfo(data)} onPageChange={setPage} noun="enquiries" />
         </div>
       </section>
     </div>

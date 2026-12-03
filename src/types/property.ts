@@ -16,6 +16,7 @@ export interface PropertyDocument {
 
 export interface Property {
   id: string;
+  propertyCode?: string; // public listing reference, e.g. PH-1001
   slug: string;
   source: PropertySource;
   title: string;
@@ -24,6 +25,7 @@ export interface Property {
   country: string;
   propertyType: PropertyType;
   areaInSqFt: number;
+  totalPlotArea?: number;
   rooms?: number;
   propertyPrice: number;
   expectedMonthlyRent?: number;

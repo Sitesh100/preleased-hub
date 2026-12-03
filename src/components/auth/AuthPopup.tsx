@@ -91,6 +91,12 @@ export default function AuthPopup({
     return DASHBOARD_ROLE_MAP[userType];
   }
 
+  function userNameFromLoginResponse(response: unknown): string | undefined {
+    const r = (response ?? {}) as { user_name?: unknown; data?: { user_name?: unknown } };
+    const name = r.data?.user_name ?? r.user_name;
+    return typeof name === 'string' && name.trim() ? name.trim() : undefined;
+  }
+
   function parseDashboardRoleFromLoginResponse(response: unknown): DashboardRole | null {
     if (!response || typeof response !== 'object') {
       return null;
@@ -178,6 +184,7 @@ export default function AuthPopup({
       setDashboardSession({
         role: dashboardRole,
         email: loginPhone.trim(),
+        name: userNameFromLoginResponse(response),
         label: roleLabel(dashboardRole),
         loggedInAt: Date.now(),
       });
@@ -232,6 +239,7 @@ export default function AuthPopup({
         setDashboardSession({
           role: dashboardRole,
           email: signupPhone.trim(),
+          name: signupName.trim(),
           label: roleLabel(dashboardRole),
           loggedInAt: Date.now(),
         });

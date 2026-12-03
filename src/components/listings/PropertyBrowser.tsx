@@ -1,5 +1,6 @@
 "use client";
 
+import { listedDate } from "@/src/lib/date";
 import React, { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import FilterBar, {
@@ -11,6 +12,9 @@ import PropertyCard from "@/src/components/listings/PropertyCard";
 import AuthPopup from "@/src/components/auth/AuthPopup";
 import { Property, PropertySource, PropertyStatus } from "@/src/types/property";
 import { useLazyFilterPropertiesQuery } from "@/src/redux/features/property/propertyApi";
+import Pagination, { pageInfo } from "@/src/components/shared/Pagination";
+
+const PAGE_SIZE = 9; // 3 rows of the 3-column grid
 
 function toNumber(value: unknown, fallback = 0): number {
   const numericValue = Number(value);
@@ -107,7 +111,7 @@ function normalizeApiProperties(payload: unknown): Property[] {
       amenities: [],
       leaseTerm: toText(property.lock_in_period, "N/A"),
       occupancyStatus: "N/A",
-      listedDate: toText(property.created_at, "Recently listed"),
+      listedDate: listedDate(property.created_at),
     });
   });
 
@@ -122,7 +126,7 @@ function listingTypeFromFilter(listingType: ListingFilterType): string | undefin
 }
 
 interface PropertyBrowserProps {
-  properties: Property[];
+  properties?: Property[];
   source: PropertySource;
   emptyMessage?: string;
   initialIntent?: string | null;
@@ -137,7 +141,7 @@ function getStatusFromIntent(intent?: string | null): PropertyStatus {
 }
 
 export default function PropertyBrowser({
-  properties,
+  properties = [],
   source,
   emptyMessage = "No properties match your filters.",
   initialIntent = null,
@@ -168,8 +172,11 @@ export default function PropertyBrowser({
     return properties.filter((property) => property.propertyStatus === appliedFilters.listingType);
   }, [appliedFilters.listingType, filteredApiData, properties]);
 
-  function applyServerFilter(nextFilters: FilterState) {
+  // Every filter change starts again at page 1; paging re-sends the applied filters.
+  function applyServerFilter(nextFilters: FilterState, page = 1) {
     void triggerFilterProperties({
+      page,
+      page_size: PAGE_SIZE,
       city: nextFilters.city || undefined,
       property_type: nextFilters.propertyType || undefined,
       listing_type: listingTypeFromFilter(nextFilters.listingType),
@@ -204,6 +211,15 @@ export default function PropertyBrowser({
     setAppliedFilters(nextFilters);
     applyServerFilter(nextFilters);
   }
+
+  function goToPage(page: number) {
+    applyServerFilter(appliedFilters, page);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  const pagination = pageInfo(filteredApiData);
+  const total = pagination?.total ?? filteredProperties.length;
+  const firstLoad = isFiltering && filteredApiData === undefined;
 
   function isLoggedIn(): boolean {
     return localStorage.getItem("preleasehub:isLoggedIn") === "true";
@@ -265,13 +281,11 @@ export default function PropertyBrowser({
 
       <p className="text-sm text-slate-500 mt-5 mb-4">
         {isFiltering
-          ? "Loading filtered properties..."
-          : `${filteredProperties.length} ${
-              filteredProperties.length === 1 ? "property" : "properties"
-            } found`}
+          ? "Loading properties..."
+          : `${total} ${total === 1 ? "property" : "properties"} found`}
       </p>
 
-      {filteredProperties.length === 0 ? (
+      {firstLoad ? null : filteredProperties.length === 0 ? (
         <div className="flex flex-col items-center justify-center py-20 gap-4 text-slate-500">
           <p className="text-base">{emptyMessage}</p>
           <button
@@ -294,6 +308,10 @@ export default function PropertyBrowser({
           ))}
         </div>
       )}
+
+      <div className={isFiltering ? "opacity-60" : ""}>
+        <Pagination pagination={pagination} onPageChange={goToPage} noun="properties" />
+      </div>
 
       <AuthPopup
         isOpen={authOpen}

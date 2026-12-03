@@ -1,28 +1,27 @@
 // src/components/dashboard/Badge.tsx
 
-interface BadgeProps {
-  status: string;
-}
+const MAP: Record<string, string> = {
+  Active: 'bg-emerald-50 text-emerald-700 ring-emerald-600/20',
+  Pending: 'bg-amber-50 text-amber-700 ring-amber-600/20',
+  Sold: 'bg-slate-100 text-slate-500 ring-slate-500/20',
+  Rejected: 'bg-red-50 text-red-600 ring-red-600/20',
+  'New / Unassigned': 'bg-blue-50 text-blue-700 ring-blue-600/20',
+  'Visit Planned': 'bg-sky-50 text-sky-700 ring-sky-600/20',
+  Negotiation: 'bg-violet-50 text-violet-700 ring-violet-600/20',
+  Documentation: 'bg-violet-50 text-violet-700 ring-violet-600/20',
+  Won: 'bg-emerald-50 text-emerald-700 ring-emerald-600/20',
+  Lost: 'bg-red-50 text-red-600 ring-red-600/20',
+  'On Hold': 'bg-slate-100 text-slate-600 ring-slate-500/20',
+};
 
-export default function Badge({ status }: BadgeProps) {
-  const map: Record<string, string> = {
-    Active:    'bg-black text-white',
-    Pending:   'bg-gray-200 text-gray-700',
-    Sold:      'bg-gray-100 text-gray-400 line-through',
-    Rejected:  'bg-red-50 text-red-600',
-    New:       'bg-black text-white',
-    Contacted: 'bg-gray-200 text-gray-700',
-    Closed:    'bg-gray-100 text-gray-400',
-    Shared:    'bg-[#dff7ff] text-[#1d6b86]',
-    Submitted: 'bg-[#e7ecff] text-[#2f56c8]',
-  };
-
+export default function Badge({ status }: { status: string }) {
   return (
     <span
-      className={`inline-block px-2.5 py-0.5 rounded-full text-[11px] font-semibold ${
-        map[status] ?? 'bg-gray-100 text-gray-600'
+      className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-semibold ring-1 ring-inset ${
+        MAP[status] ?? 'bg-indigo-50 text-indigo-700 ring-indigo-600/20'
       }`}
     >
+      <span className="h-1.5 w-1.5 rounded-full bg-current" />
       {status}
     </span>
   );

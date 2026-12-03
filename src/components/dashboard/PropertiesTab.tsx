@@ -1,6 +1,8 @@
 'use client';
 
 import { useMemo, useState } from 'react';
+import { Building2, CheckCircle2, Clock3, MapPin, Pencil, Plus, Trash2, X, XCircle } from 'lucide-react';
+import Pagination, { pageInfo } from '@/src/components/shared/Pagination';
 import StatCard from './StatCard';
 import Badge from './Badge';
 import PropertyListingForm, {
@@ -12,6 +14,7 @@ import {
 } from '@/src/redux/features/property/propertyApi';
 
 interface ApiPropertyItem {
+  [key: string]: unknown;
   id: string;
   owner_company_name?: string;
   phone_number?: string;
@@ -58,6 +61,7 @@ function extractApiPropertyList(payload: unknown): ApiPropertyItem[] {
     .filter((item): item is Record<string, unknown> => !!item && typeof item === 'object')
     .map((record) => {
     return {
+      ...record,
       id: String(record.id ?? ''),
       owner_company_name: typeof record.owner_company_name === 'string' ? record.owner_company_name : '',
       phone_number: typeof record.phone_number === 'string' ? record.phone_number : '',
@@ -155,6 +159,7 @@ function mapStatus(property: ApiPropertyItem) {
 
 function toFormInitialValues(property: ApiPropertyItem): PropertyFormInitialValues {
   return {
+    ...(property as PropertyFormInitialValues),
     id: property.id,
     owner_company_name: property.owner_company_name ?? '',
     phone_number: property.phone_number ?? '',
@@ -175,7 +180,12 @@ export default function PropertiesTab() {
   const [showForm, setShowForm] = useState(false);
   const [editingProperty, setEditingProperty] = useState<PropertyFormInitialValues | null>(null);
   const [rowError, setRowError] = useState<string | null>(null);
-  const { data, isLoading, refetch } = usePropertyViewQuery();
+  const [page, setPage] = useState(1);
+  const { data, isLoading, isFetching, refetch } = usePropertyViewQuery({ page, page_size: 10 });
+  // Counts over every page, from the server.
+  const summary = ((data as { summary?: Record<string, number> } | undefined)?.summary ?? {}) as Record<string, number>;
+  const n = (k: string) => String(summary[k] ?? 0);
+
   const [deleteProperty, { isLoading: isDeleting }] = useDeletePropertyMutation();
 
   const properties = useMemo(() => extractApiPropertyList(data), [data]);
@@ -207,9 +217,6 @@ export default function PropertiesTab() {
     [properties]
   );
 
-  const activeCount = rows.filter((row) => row.status === 'Active').length;
-  const pendingCount = rows.filter((row) => row.status === 'Pending').length;
-  const rejectedCount = rows.filter((row) => row.status === 'Rejected').length;
 
   async function handleDelete(propertyId: string) {
     setRowError(null);
@@ -248,25 +255,28 @@ export default function PropertiesTab() {
   return (
     <div className="space-y-6">
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <StatCard label="Total Listings" value={String(rows.length)} sub={`${activeCount} active`} />
-        <StatCard label="Active" value={String(activeCount)} sub="approved and live" />
-        <StatCard label="Pending" value={String(pendingCount)} sub="awaiting admin review" />
-        <StatCard label="Rejected" value={String(rejectedCount)} sub="needs correction and resubmit" />
+        <StatCard label="Total Listings" value={n('total')} sub={`${n('approved')} active`} icon={Building2} tone="blue" />
+        <StatCard label="Active" value={n('approved')} sub="approved and live" icon={CheckCircle2} tone="green" />
+        <StatCard label="Pending" value={n('pending')} sub="awaiting admin review" icon={Clock3} tone="amber" />
+        <StatCard label="Rejected" value={n('rejected')} sub="needs correction and resubmit" icon={XCircle} tone="red" />
       </div>
 
       <div>
         <div className="mb-4 flex items-center justify-between">
-          <h2 className="text-lg font-black text-black">My Listings</h2>
+          <div>
+            <h2 className="text-lg font-bold text-slate-900">My Listings</h2>
+            <p className="text-xs text-slate-500">Listings go live after PreleaseHub verifies them.</p>
+          </div>
           <button
             onClick={handleAddListing}
-            className="h-9 rounded-xl bg-black px-4 text-xs font-bold text-white transition hover:bg-gray-800"
+            className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-[#0f3557] px-4 text-xs font-semibold text-white shadow-sm transition hover:bg-[#0d2e4a]"
           >
-            {showForm ? 'Close Form' : '+ Add Listing'}
+            {showForm ? <><X className="h-4 w-4" /> Close Form</> : <><Plus className="h-4 w-4" /> Add Listing</>}
           </button>
         </div>
 
         {showForm && (
-          <div className="mb-5 rounded-2xl border border-black/10 bg-white p-3 sm:p-5">
+          <div className="mb-5 rounded-2xl border border-slate-200 bg-white p-3 shadow-sm sm:p-5">
             <p className="mb-3 text-sm text-gray-500">
               {editingProperty
                 ? 'Update your listing details and save to send changes for review.'
@@ -284,43 +294,51 @@ export default function PropertiesTab() {
 
         {rowError && <p className="mb-3 text-sm text-red-600">{rowError}</p>}
 
-        <div className="overflow-hidden rounded-2xl border border-black/10">
+        <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-sm">
           <table className="w-full text-sm">
             <thead>
-              <tr className="border-b border-black/10 bg-[#fafafa]">
+              <tr className="border-b border-slate-200 bg-slate-50">
                 <th className="px-5 py-3.5 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">Property</th>
                 <th className="hidden px-5 py-3.5 text-left text-xs font-semibold uppercase tracking-wider text-gray-500 md:table-cell">Listing Type</th>
                 <th className="hidden px-5 py-3.5 text-left text-xs font-semibold uppercase tracking-wider text-gray-500 lg:table-cell">Area</th>
                 <th className="px-5 py-3.5 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">Price</th>
                 <th className="px-5 py-3.5 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">Status</th>
-                <th className="hidden px-5 py-3.5 text-left text-xs font-semibold uppercase tracking-wider text-gray-500 lg:table-cell">Actions</th>
-                <th className="px-5 py-3.5" />
+                <th className="px-5 py-3.5 text-right text-xs font-semibold uppercase tracking-wider text-gray-500">Actions</th>
               </tr>
             </thead>
             <tbody>
               {isLoading ? (
                 <tr>
-                  <td className="px-5 py-8 text-sm text-gray-500" colSpan={7}>
+                  <td className="px-5 py-8 text-sm text-gray-500" colSpan={6}>
                     Loading properties...
                   </td>
                 </tr>
               ) : rows.length === 0 ? (
                 <tr>
-                  <td className="px-5 py-8 text-sm text-gray-500" colSpan={7}>
-                    No properties found.
+                  <td className="px-5 py-8 text-sm text-gray-500" colSpan={6}>
+                    No properties yet — click <b>Add Listing</b> to post your first property.
                   </td>
                 </tr>
               ) : (
                 rows.map((property) => (
                   <tr
                     key={property.id}
-                    className="border-b border-black/5 transition-colors last:border-0 hover:bg-gray-50"
+                    className="border-b border-slate-100 transition-colors last:border-0 hover:bg-blue-50/40"
                   >
                     <td className="px-5 py-4">
-                      <p className="text-sm font-semibold text-black">{property.name}</p>
-                      <p className="mt-0.5 text-xs text-gray-400">{property.location}</p>
+                      <div className="flex items-center gap-3">
+                        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-600">
+                          <Building2 className="h-5 w-5" />
+                        </span>
+                        <div className="min-w-0">
+                          <p className="truncate text-sm font-semibold text-slate-900">{property.name}</p>
+                          <p className="mt-0.5 flex items-center gap-1 truncate text-xs text-slate-500">
+                            <MapPin className="h-3 w-3 shrink-0" /> {property.location}
+                          </p>
+                        </div>
+                      </div>
                     </td>
-                    <td className="hidden px-5 py-4 text-xs text-gray-600 md:table-cell">{property.type}</td>
+                    <td className="hidden px-5 py-4 md:table-cell"><span className="rounded-lg bg-slate-100 px-2 py-1 text-xs font-medium text-slate-700">{property.type}</span></td>
                     <td className="hidden px-5 py-4 text-xs text-gray-600 lg:table-cell">{property.area}</td>
                     <td className="px-5 py-4 text-sm font-bold text-black">{property.price}</td>
                     <td className="px-5 py-4">
@@ -328,19 +346,23 @@ export default function PropertiesTab() {
                     </td>
                     
                     <td className="px-5 py-4">
-                      <div className="flex items-center gap-3">
+                      <div className="flex items-center justify-end gap-1">
                         <button
-                          className="text-xs font-medium text-gray-500 transition hover:text-black"
+                          aria-label="Edit"
+                          title="Edit"
+                          className="flex h-8 w-8 items-center justify-center rounded-lg text-slate-500 transition hover:bg-blue-50 hover:text-blue-600"
                           onClick={() => handleEdit(property)}
                         >
-                          Edit
+                          <Pencil className="h-4 w-4" />
                         </button>
                         <button
-                          className="text-xs font-medium text-red-500 transition hover:text-red-700 disabled:cursor-not-allowed disabled:opacity-60"
-                          onClick={() => handleDelete(property.id)}
+                          aria-label="Delete"
+                          title="Delete"
+                          className="flex h-8 w-8 items-center justify-center rounded-lg text-slate-500 transition hover:bg-red-50 hover:text-red-600 disabled:cursor-not-allowed disabled:opacity-60"
+                          onClick={() => window.confirm(`Delete "${property.name}"?`) && handleDelete(property.id)}
                           disabled={isDeleting}
                         >
-                          Delete
+                          <Trash2 className="h-4 w-4" />
                         </button>
                       </div>
                     </td>
@@ -349,6 +371,9 @@ export default function PropertiesTab() {
               )}
             </tbody>
           </table>
+        </div>
+        <div className={isFetching ? 'opacity-60' : ''}>
+          <Pagination pagination={pageInfo(data)} onPageChange={setPage} noun="listings" />
         </div>
       </div>
     </div>

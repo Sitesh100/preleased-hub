@@ -1,5 +1,6 @@
 "use client";
 
+import { listedDate } from "@/src/lib/date";
 import { useMemo } from "react";
 import PropertyDetailPage from "@/src/components/property/PropertyDetailPage";
 import { useViewPropertyQuery } from "@/src/redux/features/property/propertyApi";
@@ -104,6 +105,7 @@ function normalizeApiProperties(payload: unknown): Property[] {
 
     normalizedProperties.push({
       id,
+      propertyCode: toText(property.property_code, ""),
       slug: toText(property.slug, `${id.toLowerCase().replace(/\s+/g, "-")}-${index + 1}`),
       source: "listings",
       title,
@@ -112,6 +114,7 @@ function normalizeApiProperties(payload: unknown): Property[] {
       country: toText(property.country, "India"),
       propertyType: toPropertyType(property.property_type),
       areaInSqFt: toNumber(property.built_up_area, 0),
+      totalPlotArea: toNumber(property.total_plot_area, 0) || undefined,
       rooms: toNumber(property.rooms, 0) || undefined,
       propertyPrice: sellingPrice,
       expectedMonthlyRent: expectedMonthlyRent || undefined,
@@ -127,7 +130,7 @@ function normalizeApiProperties(payload: unknown): Property[] {
       amenities: [],
       leaseTerm: toText(property.lock_in_period, "N/A"),
       occupancyStatus: "N/A",
-      listedDate: toText(property.created_at, "Recently listed"),
+      listedDate: listedDate(property.created_at),
       documents,
     });
   });

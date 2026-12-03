@@ -27,6 +27,7 @@ export interface PropertyFormInitialValues {
   expected_price_rent?: string | number;
   rooms_keys?: string | number;
   built_up_area?: string | number;
+  total_plot_area?: string | number;
   current_occupancy_percent?: string | number;
   current_monthly_income?: string | number;
   security_deposit?: string | number;
@@ -153,6 +154,7 @@ export default function PropertyListingForm({
   const [propertyTypeValue, setPropertyTypeValue] = useState<number | null>(null);
   const [totalRooms, setTotalRooms] = useState("");
   const [builtUpArea, setBuiltUpArea] = useState("");
+  const [plotArea, setPlotArea] = useState("");
 
   const [listingKey, setListingKey] = useState<ListingKey>("sell");
   const [sellingPrice, setSellingPrice] = useState("");
@@ -191,7 +193,7 @@ export default function PropertyListingForm({
     if (!initialValues) {
       setPropertyName(""); setCity(""); setLocationArea("");
       setPropertyTypeLabel(""); setPropertyTypeValue(null);
-      setTotalRooms(""); setBuiltUpArea("");
+      setTotalRooms(""); setBuiltUpArea(""); setPlotArea("");
       setListingKey("sell"); setSellingPrice("");
       setExpectedMonthlyRent(""); setSecurityDeposit("");
       setAnnualRentalIncome(""); setLockInPeriod("");
@@ -213,6 +215,7 @@ export default function PropertyListingForm({
           : ""
     );
     setBuiltUpArea(initialValues.built_up_area !== undefined ? String(initialValues.built_up_area) : "");
+    setPlotArea(initialValues.total_plot_area !== undefined ? String(initialValues.total_plot_area) : "");
     setListingKey(listingKeyFromValue(initialValues.listing_type ?? initialValues.intent));
     setSellingPrice(
       initialValues.selling_price !== undefined
@@ -274,6 +277,7 @@ export default function PropertyListingForm({
       property_type: propertyTypeValue ?? "",
       rooms: totalRooms,
       built_up_area: builtUpArea,
+      total_plot_area: plotArea,
       listing_type: listingType,
       selling_price: listingKey === "sell" ? sellingPrice : "",
       expected_monthly_rent: listingKey === "lease" ? expectedMonthlyRent : "",
@@ -327,6 +331,7 @@ export default function PropertyListingForm({
             />
             <input className={inputClass} placeholder="Total Rooms" type="number" value={totalRooms} onChange={(e) => setTotalRooms(e.target.value)} />
             <input className={inputClass} placeholder="Built-up Area (sq ft)" value={builtUpArea} onChange={(e) => setBuiltUpArea(e.target.value)} />
+            <input className={inputClass} placeholder="Total Plot Area (sq ft)" value={plotArea} onChange={(e) => setPlotArea(e.target.value)} />
           </div>
         </Section>
 

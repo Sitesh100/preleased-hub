@@ -1,16 +1,14 @@
 import type { Metadata } from "next";
-import { Roboto } from "next/font/google";
+import { Fraunces, Geist } from "next/font/google";
 import "./globals.css";
 import Navbar from "../components/shared/Navbar";
 import Footer from "../components/shared/Footer";
 import Providers from "../components/providers";
 import { Toaster } from "sonner";
 
-const roboto = Roboto({
-  variable: "--font-roboto",
-  subsets: ["latin"],
-  weight: ["300", "400", "500", "700"],
-});
+// Geist for interface text, Fraunces (variable, optical sizing) for display headings.
+const geist = Geist({ variable: "--font-geist", subsets: ["latin"] });
+const fraunces = Fraunces({ variable: "--font-fraunces", subsets: ["latin"], axes: ["opsz"] });
 
 export const metadata: Metadata = {
   title: "PreleaseHub",
@@ -26,8 +24,8 @@ export default function RootLayout({
     <html
       lang="en"
       data-scroll-behavior="smooth"
-      className={`${roboto.variable} h-full antialiased`}>
-      <body className={`${roboto.className} relative min-h-full flex flex-col`}>
+      className={`${geist.variable} ${fraunces.variable} h-full antialiased`}>
+      <body className={`${geist.className} relative min-h-full flex flex-col`}>
         <Providers>
           <Navbar />
           <main className="flex-1">{children}</main>

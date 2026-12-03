@@ -1,57 +1,36 @@
-// src/components/dashboard/Topbar.tsx
+// src/components/dashboard/Topbar.tsx — shared header for all dashboards.
 'use client';
 
-import { Bell, Home } from 'lucide-react';
-import { useRouter } from 'next/navigation';
-import { NavItem } from './Sidebar';
-import { useViewPropertyQuery } from '@/src/redux/features/property/propertyApi';
+import Link from 'next/link';
+import { Home, Search } from 'lucide-react';
 
 interface TopbarProps {
-  active: NavItem;
+  heading: string;
+  sub: string;
 }
 
-function getPropertyCount(payload: unknown) {
-  const root = payload && typeof payload === 'object' ? (payload as Record<string, unknown>) : null;
-  const data = root && 'data' in root ? root.data : payload;
-  return Array.isArray(data) ? data.length : 0;
-}
-
-export default function Topbar({ active }: TopbarProps) {
-  const router = useRouter();
-  const { data, isFetching } = useViewPropertyQuery();
-  const listingCount = getPropertyCount(data);
-  const titles: Record<NavItem, { heading: string; sub: string }> = {
-    properties: {
-      heading: 'My Properties',
-      sub: isFetching
-        ? 'Loading your hospitality listings...'
-        : `Manage your hospitality listings (${listingCount})`,
-    },
-    leads: { heading: 'Lead Inquiries', sub: 'Buyer & investor inquiries' },
-  };
-  const { heading, sub } = titles[active];
-
+export default function Topbar({ heading, sub }: TopbarProps) {
   return (
-    <header className="h-16 bg-white border-b border-black/10 px-6 flex items-center justify-between shrink-0">
-      <div>
-        <h1 className="text-lg font-black text-black leading-tight">{heading}</h1>
-        <p className="text-xs text-gray-400">{sub}</p>
+    <header className="flex h-16 shrink-0 items-center justify-between gap-4 border-b border-slate-200 bg-white/80 px-6 backdrop-blur">
+      <div className="min-w-0">
+        <h1 className="truncate text-lg font-bold leading-tight text-slate-900">{heading}</h1>
+        <p className="truncate text-xs text-slate-500">{sub}</p>
       </div>
 
-      <div className="flex items-center gap-3">
-        {/* Notification bell */}
-        <button className="h-9 w-9 flex items-center justify-center rounded-xl border border-black/10 hover:bg-gray-50 transition relative">
-          <Bell className="h-4 w-4 text-gray-600" />
-          <span className="absolute top-1.5 right-1.5 h-2 w-2 bg-black rounded-full" />
-        </button>
-
-        {/* Home shortcut */}
-        <button
-          className="h-9 w-9 flex items-center justify-center rounded-xl border border-black/10 hover:bg-gray-50 transition"
-          onClick={() => router.push('/')}
+      <div className="flex shrink-0 items-center gap-2">
+        <Link
+          href="/listings"
+          className="hidden h-9 items-center gap-2 rounded-xl border border-slate-200 px-3 text-xs font-semibold text-slate-700 transition hover:border-[#1a6db5] hover:text-[#1a6db5] sm:inline-flex"
         >
-          <Home className="h-4 w-4 text-gray-600" />
-        </button>
+          <Search className="h-3.5 w-3.5" /> Explore Listings
+        </Link>
+        <Link
+          href="/"
+          aria-label="Home"
+          className="flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 text-slate-600 transition hover:bg-slate-50"
+        >
+          <Home className="h-4 w-4" />
+        </Link>
       </div>
     </header>
   );

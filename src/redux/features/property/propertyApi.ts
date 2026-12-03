@@ -8,6 +8,7 @@ export interface ICreatePropertyRequest {
   property_type: string | number;
   rooms: string | number;
   built_up_area: string | number;
+  total_plot_area?: string | number;
   listing_type: string | number;
   selling_price: string | number;
   expected_monthly_rent: string | number;
@@ -25,27 +26,39 @@ export interface IUpdatePropertyRequest extends Partial<ICreatePropertyRequest> 
   id: string;
 }
 
+export const LEAD_ROLES = ["Buyer / Investor", "Hotel Operator", "Tenant / Lessee"] as const;
+export const LEAD_INTERESTS = ["Purchase", "Lease", "Operate", "Investment"] as const;
+export const LEAD_BUDGETS = ["Below ₹50 lakh", "₹50 lakh–₹1 Crore", "₹1–2 Crore", "₹2–5 Crore", "Above ₹5 Crore", "To be discussed"] as const;
+export const LEAD_TIMELINES = ["Immediately", "Within 30 days", "Within 3 months", "Exploring options"] as const;
+
+// "I am Interested" form. Creates a CRM lead (PHL-…) linked to the property, its lister and the prospect.
 export interface ICreateInquiryRequest {
   property: string;
+  name: string;
+  mobile: string;
+  prospect_role: (typeof LEAD_ROLES)[number];
+  interest: (typeof LEAD_INTERESTS)[number];
+  budget: string;
+  timeline: string;
+  notes: string;
+  consent: boolean;
 }
 
-export interface ISellerRequestMeetingRequest {
-  id: string;
+export interface IMarkWhatsappRequest {
+  id: string; // lead id
 }
 
-export interface IFilterPropertiesRequest {
+// Opt-in paging: send page to get { pagination: {page, page_size, total, total_pages}, summary? } back.
+export interface IPageParams {
+  page?: number;
+  page_size?: number;
+}
+
+export interface IFilterPropertiesRequest extends IPageParams {
   city?: string;
   property_type?: string | number;
   listing_type?: string | number;
   area?: string | number;
-}
-
-export type IAdminLeadAction = "approve" | "disapprove" | "send_link";
-
-export interface IHandleAdminLeadRequest {
-  id: string;
-  action: IAdminLeadAction;
-  meet_link?: string;
 }
 
 export interface IMyInquiryItem {
@@ -78,8 +91,7 @@ export type IDeletePropertyResponse = ICreatePropertyResponse;
 export type ICreateInquiryResponse = ICreatePropertyResponse;
 export type IGetMyInquiriesQueryResponse = IGetMyInquiriesResponse;
 export type IGetSellerReceivedInquiriesQueryResponse = IGetSellerReceivedInquiriesResponse;
-export type IHandleAdminLeadResponse = ICreatePropertyResponse;
-export type ISellerRequestMeetingResponse = ICreatePropertyResponse;
+export type IMarkWhatsappResponse = ICreatePropertyResponse;
 export type IFilterPropertiesResponse = unknown;
 export type IPropertyViewResponse = unknown;
 export type IGetFeaturedPropertiesResponse = unknown;
@@ -127,10 +139,11 @@ const propertyApi = baseApi.injectEndpoints({
       providesTags: ["Property"],
     }),
 
-    propertyView: builder.query<IPropertyViewResponse, void>({
-      query: () => ({
+    propertyView: builder.query<IPropertyViewResponse, IPageParams | void>({
+      query: (params) => ({
         url: "/user/v1/property/listing/property_view/",
         method: "GET",
+        params: params || undefined,
       }),
       transformResponse: (response: IPropertyViewResponse) => response,
       providesTags: ["Property"],
@@ -165,31 +178,32 @@ const propertyApi = baseApi.injectEndpoints({
       invalidatesTags: ["Inquiry"],
     }),
 
-    getMyInquiries: builder.query<IGetMyInquiriesQueryResponse, void>({
-      query: () => ({
+    getMyInquiries: builder.query<IGetMyInquiriesQueryResponse, IPageParams | void>({
+      query: (params) => ({
         url: "/user/v1/property/inquiry/my_inquiries/",
         method: "GET",
+        params: params || undefined,
       }),
       transformResponse: (response: IGetMyInquiriesQueryResponse) => response,
       providesTags: ["Inquiry"],
     }),
 
-    getSellerReceivedInquiries: builder.query<IGetSellerReceivedInquiriesQueryResponse, void>({
-      query: () => ({
+    getSellerReceivedInquiries: builder.query<IGetSellerReceivedInquiriesQueryResponse, IPageParams | void>({
+      query: (params) => ({
         url: "/user/v1/property/inquiry/seller_received_inquiries/",
         method: "GET",
+        params: params || undefined,
       }),
       transformResponse: (response: IGetSellerReceivedInquiriesQueryResponse) => response,
       providesTags: ["Inquiry"],
     }),
 
-    sellerRequestMeeting: builder.mutation<ISellerRequestMeetingResponse, ISellerRequestMeetingRequest>({
-      query: (body: ISellerRequestMeetingRequest) => ({
-        url: "/user/v1/property/inquiry/seller_request_meeting/",
+    markWhatsappInitiated: builder.mutation<IMarkWhatsappResponse, IMarkWhatsappRequest>({
+      query: (body: IMarkWhatsappRequest) => ({
+        url: "/user/v1/property/inquiry/inquiry_whatsapp/",
         method: "PATCH",
         body,
       }),
-      transformResponse: (response: ISellerRequestMeetingResponse) => response,
       invalidatesTags: ["Inquiry"],
     }),
 
@@ -212,25 +226,6 @@ const propertyApi = baseApi.injectEndpoints({
       providesTags: ["Property"],
     }),
 
-    handleBuyerOperatorLead: builder.mutation<IHandleAdminLeadResponse, IHandleAdminLeadRequest>({
-      query: (body: IHandleAdminLeadRequest) => ({
-        url: "/adminside/v1/property/inquiry/handle_buyer_operator_lead/",
-        method: "PATCH",
-        body,
-      }),
-      transformResponse: (response: IHandleAdminLeadResponse) => response,
-      invalidatesTags: ["Inquiry"],
-    }),
-
-    handleLesseeOperatorLead: builder.mutation<IHandleAdminLeadResponse, IHandleAdminLeadRequest>({
-      query: (body: IHandleAdminLeadRequest) => ({
-        url: "/adminside/v1/property/inquiry/handle_lessee_operator_lead/",
-        method: "PATCH",
-        body,
-      }),
-      transformResponse: (response: IHandleAdminLeadResponse) => response,
-      invalidatesTags: ["Inquiry"],
-    }),
   }),
 });
 
@@ -243,9 +238,8 @@ export const {
   useCreateInquiryMutation,
   useGetMyInquiriesQuery,
   useGetSellerReceivedInquiriesQuery,
-  useSellerRequestMeetingMutation,
+  useMarkWhatsappInitiatedMutation,
+  useFilterPropertiesQuery,
   useLazyFilterPropertiesQuery,
-  useHandleBuyerOperatorLeadMutation,
-  useHandleLesseeOperatorLeadMutation,
   useGetFeaturedPropertiesQuery,
 } = propertyApi;

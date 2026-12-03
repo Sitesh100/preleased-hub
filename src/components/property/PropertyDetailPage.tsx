@@ -22,9 +22,8 @@ import {
   X,
   Images,
 } from "lucide-react";
-import { toast } from "sonner";
 import AuthPopup from "@/src/components/auth/AuthPopup";
-import { useCreateInquiryMutation } from "@/src/redux/features/property/propertyApi";
+import EnquiryModal from "@/src/components/property/EnquiryModal";
 import { formatCurrency, formatLocation, Property, PropertyDocument } from "@/src/types/property";
 
 interface PropertyDetailPageProps {
@@ -168,7 +167,7 @@ export default function PropertyDetailPage({
 }: PropertyDetailPageProps) {
   const router = useRouter();
   const [lightboxOpen, setLightboxOpen] = useState(false);
-  const [createInquiry, { isLoading: isInquirySubmitting }] = useCreateInquiryMutation();
+  const [enquiryOpen, setEnquiryOpen] = useState(false);
   const [isLoggedIn, setIsLoggedIn] = useState<boolean>(() => {
     if (typeof window === "undefined") return false;
     return localStorage.getItem("preleasehub:isLoggedIn") === "true";
@@ -225,18 +224,17 @@ export default function PropertyDetailPage({
     const city = getFirstDefined(prop, "city", "cityName");
     const location = getFirstDefined(prop, "location");
     const builtUp = getFirstDefined(prop, "built_up_area", "areaInSqFt");
+    const plotArea = getFirstDefined(prop, "total_plot_area", "totalPlotArea");
     const rooms = getFirstDefined(prop, "rooms");
     const owner = getFirstDefined(prop, "owner_company_name", "ownerCompanyName");
-    const phone = getFirstDefined(prop, "phone_number", "phone");
-    const email = getFirstDefined(prop, "email_address", "email");
 
     if (city) details.push({ label: "City", value: city });
     if (location) details.push({ label: "Location", value: location });
     if (builtUp) details.push({ label: "Built-up Area", value: String(builtUp) });
+    if (plotArea) details.push({ label: "Total Plot Area", value: `${plotArea} sq ft` });
     if (rooms) details.push({ label: "Rooms", value: String(rooms) });
     if (owner) details.push({ label: "Owner / Company", value: owner });
-    if (phone) details.push({ label: "Phone", value: phone });
-    if (email) details.push({ label: "Email", value: email });
+    // Owner's personal phone / email are never shown publicly — enquiries go through PreleaseHub.
 
     // Listing-type specific
     if (Number(listingType) === 1) {
@@ -266,20 +264,6 @@ export default function PropertyDetailPage({
 
     return details;
   }
-  async function handleSendInquiry() {
-    try {
-      const result = await createInquiry({ property: property.id }).unwrap();
-      toast.success(result.message ?? "Inquiry submitted successfully.");
-    } catch (error) {
-      const apiError = error as { data?: { message?: string }; error?: string };
-      toast.error(
-        apiError?.data?.message ??
-          apiError?.error ??
-          "Unable to submit inquiry right now. Please try again."
-      );
-    }
-  }
-
   return (
     <main className="mx-auto max-w-[1240px] px-4 py-6 pb-12 sm:px-6 sm:py-8 sm:pb-16">
       <Link
@@ -499,38 +483,36 @@ export default function PropertyDetailPage({
                 Inquiry For This Deal
               </p>
               <p className="mt-3 text-sm text-slate-500 leading-relaxed">
-                Interested in this property? Reach out to our team directly via WhatsApp or send a formal inquiry.
+                Interested in this property? Share your requirement and a PreleaseHub relationship manager will assist you on WhatsApp.
               </p>
 
               <div className="mt-5 flex flex-col gap-3">
-                {/* WhatsApp Button */}
-                <a
-                  href={`https://wa.me/?text=${encodeURIComponent(
-                    `Hi, I'm interested in the property: ${property.title} (ID: ${property.id}). Please share more details.`
-                  )}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
+                {/* WhatsApp Button — the enquiry is captured first, then the chat continues with the reference */}
+                <button
+                  type="button"
+                  onClick={() => setEnquiryOpen(true)}
                   className="flex items-center justify-center gap-2.5 rounded-2xl bg-[#25D366] px-5 py-3.5 text-sm font-bold text-white shadow-sm transition-all hover:bg-[#1ebe5d] hover:shadow-md active:scale-[0.98]"
                 >
                   <MessageCircle size={18} />
                   Chat on WhatsApp
-                </a>
+                </button>
 
-                {/* Send Inquiry Button */}
+                {/* I am Interested Button */}
                 <button
                   type="button"
-                  onClick={handleSendInquiry}
-                  disabled={isInquirySubmitting}
+                  onClick={() => setEnquiryOpen(true)}
                   className="flex items-center justify-center gap-2.5 rounded-2xl border border-blue-600 bg-blue-600 px-5 py-3.5 text-sm font-bold text-white shadow-sm transition-all hover:bg-blue-700 hover:border-blue-700 hover:shadow-md active:scale-[0.98]"
                 >
                   <Send size={17} />
-                  {isInquirySubmitting ? "Sending..." : "Send Inquiry"}
+                  I am Interested
                 </button>
               </div>
             </section>
           </aside>
         </div>
       </section>
+
+      {enquiryOpen && <EnquiryModal property={property} onClose={() => setEnquiryOpen(false)} />}
     </main>
   );
 }
