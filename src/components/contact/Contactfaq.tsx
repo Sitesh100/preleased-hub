@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { Check, Mail, MessageCircle, Plus } from "lucide-react";
 
 interface FAQItem {
   question: string;
@@ -38,7 +39,7 @@ const FAQS: FAQItem[] = [
   {
     question: "How soon will you reply?",
     answer:
-      "We typically respond within 24 hours, often much faster during business hours (Sun–Thu, 10:00–18:00 IST).",
+      "We typically respond within 24 hours, and usually much faster during business hours (Monday to Saturday, 10am to 7pm IST).",
   },
   {
     question: "What should I include in my message?",
@@ -47,108 +48,102 @@ const FAQS: FAQItem[] = [
   },
 ];
 
-function ChevronIcon({ open }: { open: boolean }) {
-  return (
-    <svg
-      width="18"
-      height="18"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      className={`shrink-0 transition-transform duration-200 ${open ? "rotate-180" : ""}`}
-    >
-      <path d="m6 9 6 6 6-6" />
-    </svg>
-  );
+const WHATSAPP = "https://wa.me/917566663242?text=Hi%20PreleaseHub";
+const EMAIL = "connect@preleasehub.com";
+
+interface ContactFAQProps {
+  title?: string;
+  intro?: string;
+  points?: readonly string[];
+  faqs?: readonly FAQItem[];
 }
 
-function ShieldIcon() {
-  return (
-    <svg
-      width="16"
-      height="16"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.8"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      className="shrink-0"
-    >
-      <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
-      <path d="m9 12 2 2 4-4" />
-    </svg>
-  );
-}
-
-export default function ContactFAQ() {
+export default function ContactFAQ({
+  title = "Questions people ask",
+  intro = "The short answers. If yours isn't here, ask us directly.",
+  points = TRUST_FEATURES,
+  faqs = FAQS,
+}: ContactFAQProps = {}) {
   const [openIndex, setOpenIndex] = useState<number | null>(0);
 
   return (
-    <section className="mt-16 md:mt-20 ">
-      {/* Section header */}
-      <div className="mb-10 grid gap-10 lg:grid-cols-12 lg:gap-10">
-        <div className="lg:col-span-5">
-          <h2 className=" font-display text-3xl font-bold text-[#0f1f4b] leading-snug">
-            Before you get in touch
-          </h2>
-          <p className="mt-3 text-sm leading-relaxed text-[#64748b]">
-            What you can expect from us, and answers to the questions people ask most.
-          </p>
+    <section className="grid gap-12 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-16">
+      <div className="lg:sticky lg:top-28 lg:self-start">
+        <h2 className="font-display text-[2rem] font-semibold leading-tight text-(--navy) sm:text-[2.4rem]">
+          {title}
+        </h2>
+        <p className="mt-3 max-w-md text-[15px] leading-relaxed text-slate-600">
+          {intro}
+        </p>
 
-          {/* Trust features */}
-          <div className="mt-6 space-y-3">
-            {TRUST_FEATURES.map((feat) => (
+        <ul className="mt-8 space-y-3 border-t border-(--brand-blue-200) pt-6">
+          {points.map((feat) => (
+            <li key={feat} className="flex items-start gap-3 text-[15px] text-slate-700">
+              <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-(--brand-blue-100) text-(--brand-blue-700)">
+                <Check className="h-3 w-3" strokeWidth={3} />
+              </span>
+              {feat}
+            </li>
+          ))}
+        </ul>
+
+        <div className="mt-8 rounded-2xl bg-(--navy) p-5 text-white">
+          <p className="text-[15px] font-semibold">Still have a question?</p>
+          <p className="mt-1 text-[14px] text-white/70">We reply within 24 hours, Monday to Saturday.</p>
+          <div className="mt-4 flex flex-wrap gap-2">
+            <a href={WHATSAPP} target="_blank" rel="noreferrer"
+              className="inline-flex h-9 items-center gap-2 rounded-lg bg-white px-3.5 text-[14px] font-semibold text-(--navy) transition hover:bg-(--brand-blue-50)">
+              <MessageCircle className="h-4 w-4" /> WhatsApp
+            </a>
+            <a href={`mailto:${EMAIL}`}
+              className="inline-flex h-9 items-center gap-2 rounded-lg border border-white/25 px-3.5 text-[14px] font-semibold text-white transition hover:bg-white/10">
+              <Mail className="h-4 w-4" /> {EMAIL}
+            </a>
+          </div>
+        </div>
+      </div>
+
+      <div className="border-t border-(--brand-blue-200)">
+        {faqs.map((faq, i) => {
+          const isOpen = openIndex === i;
+          const id = `faq-${i}`;
+          return (
+            <div key={faq.question} className="border-b border-(--brand-blue-200)">
+              <h3>
+                <button
+                  type="button"
+                  id={`${id}-q`}
+                  aria-expanded={isOpen}
+                  aria-controls={`${id}-a`}
+                  onClick={() => setOpenIndex(isOpen ? null : i)}
+                  className="group flex w-full items-start justify-between gap-6 py-5 text-left focus-visible:outline-none"
+                >
+                  <span className={`text-[17px] font-semibold leading-snug transition-colors group-hover:text-(--brand-blue-700) group-focus-visible:underline ${isOpen ? "text-(--brand-blue-700)" : "text-(--navy)"}`}>
+                    {faq.question}
+                  </span>
+                  <span
+                    aria-hidden
+                    className={`mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full border transition-all duration-300 ${
+                      isOpen ? "rotate-45 border-(--brand-blue-700) bg-(--brand-blue-700) text-white" : "border-(--brand-blue-200) text-(--navy) group-hover:border-(--brand-blue-500)"
+                    }`}
+                  >
+                    <Plus className="h-4 w-4" />
+                  </span>
+                </button>
+              </h3>
               <div
-                key={feat}
-                className="flex items-center gap-3 rounded-2xl border border-[#e2eaf6] bg-white px-4 py-3 shadow-sm"
+                id={`${id}-a`}
+                role="region"
+                aria-labelledby={`${id}-q`}
+                className={`grid transition-[grid-template-rows] duration-300 ease-out motion-reduce:transition-none ${isOpen ? "grid-rows-[1fr]" : "grid-rows-[0fr]"}`}
               >
-                <span className="text-[#2f6bbf]">
-                  <ShieldIcon />
-                </span>
-                <p className="text-sm font-medium text-[#0f1f4b]">{feat}</p>
+                <div className="overflow-hidden">
+                  <p className="max-w-[62ch] pb-6 pr-12 text-[15px] leading-relaxed text-slate-600">{faq.answer}</p>
+                </div>
               </div>
-            ))}
-          </div>
-        </div>
-
-        {/* FAQ accordion */}
-        <div className="lg:col-span-7">
-          <div className="rounded-3xl border border-[#e2eaf6] bg-white shadow-sm overflow-hidden">
-            <div className="border-b border-[#e2eaf6] px-6 py-4">
-              <h3 className=" text-lg font-bold text-[#0f1f4b]">Common questions</h3>
             </div>
-
-            <div className="divide-y divide-[#e2eaf6]">
-              {FAQS.map((faq, i) => {
-                const isOpen = openIndex === i;
-                return (
-                  <div key={i}>
-                    <button
-                      type="button"
-                      onClick={() => setOpenIndex(isOpen ? null : i)}
-                      className="flex w-full items-center justify-between gap-4 px-6 py-4 text-left transition hover:bg-[#f8fafc]"
-                      aria-expanded={isOpen}
-                    >
-                      <span className="text-sm font-semibold text-[#0f1f4b]">{faq.question}</span>
-                      <span className="text-[#94a3b8]">
-                        <ChevronIcon open={isOpen} />
-                      </span>
-                    </button>
-                    {isOpen && (
-                      <div className="px-6 pb-5 pt-0">
-                        <p className="text-sm leading-relaxed text-[#64748b]">{faq.answer}</p>
-                      </div>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-        </div>
+          );
+        })}
       </div>
     </section>
   );

@@ -23,6 +23,7 @@ import {
   ChevronRight,
   MapPin,
 } from "lucide-react";
+import ContactFAQ from "@/src/components/contact/Contactfaq";
 import { useGetFeaturedPropertiesQuery } from "@/src/redux/features/property/propertyApi";
 import { Property, PropertyStatus, PropertyType } from "@/src/types/property";
 
@@ -87,6 +88,7 @@ const features = [
   "Renewal alerts",
 ];
  
+
 const trustItems = [
   "Verified assets across 12+ cities",
   "Lease terms shown before you enquire",
@@ -94,22 +96,28 @@ const trustItems = [
   "Dedicated relationship managers",
 ];
 
+const HOME_POINTS = [
+  "You see the lease terms before you enquire",
+  "Rent and ROI shown on pre-leased listings",
+  "Buyers sign in and an agent qualifies them before any introduction",
+] as const;
+
 const FAQ = [
   {
-    q: "What is PreleaseHub?",
-    a: "PreleaseHub is a verified hospitality marketplace where sellers can list assets for sale or lease, investors can discover preleased opportunities, and operators can connect directly with owners.",
+    question: "What is PreleaseHub?",
+    answer: "PreleaseHub is a verified hospitality marketplace where sellers can list assets for sale or lease, investors can discover preleased opportunities, and operators can connect directly with owners.",
   },
   {
-    q: "What is the 45-day operator deal promise?",
-    a: "For suitable hospitality assets, PreleaseHub aims to connect owners with qualified operators and support faster deal movement, with a strong focus on closure assistance within 45 days.",
+    question: "What is the 45-day operator deal promise?",
+    answer: "For suitable hospitality assets, PreleaseHub aims to connect owners with qualified operators and support faster deal movement, with a strong focus on closure assistance within 45 days.",
   },
   {
-    q: "Who uses the platform?",
-    a: "Sellers use it to list verified hospitality assets, investors use it to discover pre-leased property opportunities, and operators use it to connect directly with verified owners.",
+    question: "Who uses the platform?",
+    answer: "Sellers use it to list verified hospitality assets, investors use it to discover pre-leased property opportunities, and operators use it to connect directly with verified owners.",
   },
   {
-    q: "Why does the platform ask for role-based login?",
-    a: "Because sellers, investors, and operators each receive a distinct workflow, dashboard, and deal experience after login.",
+    question: "Why does the platform ask for role-based login?",
+    answer: "Because sellers, investors, and operators each receive a distinct workflow, dashboard, and deal experience after login.",
   },
 ];
 
@@ -427,8 +435,6 @@ export default function FeaturesSection() {
   /* ── 4. PLATFORM PATHS ── */
   const { ref: whyRef, inView: whyIn } = useFadeIn();
 
-  /* ── 5. TRUST + FAQ ── */
-  const { ref: trustRef, inView: trustIn } = useFadeIn();
 
   return (
     <>
@@ -602,72 +608,15 @@ export default function FeaturesSection() {
         </div>
       </section>
 
-      {/* ─── TRUST + FAQ ───────────────────────────────────── */}
-      <section ref={trustRef} className="mx-auto max-w-7xl px-4 pb-28 pt-24 sm:px-6 lg:px-12">
-        <div className="grid gap-16 lg:grid-cols-2">
-
-          {/* Trust list */}
-          <motion.div
-            initial={{ opacity: 0, y: 24 }}
-            animate={trustIn ? { opacity: 1, y: 0 } : {}}
-            transition={{ duration: 0.6 }}
-          >
-            <SectionLabel>Before you ask</SectionLabel>
-            <h2 className="font-display text-4xl font-semibold leading-[1.05] text-(--navy) sm:text-5xl">
-              Built for deals that run for a decade
-            </h2>
-
-            <ul className="mt-10 divide-y divide-(--brand-blue-100) border-y border-(--brand-blue-100)">
-              {[
-                ["You see the lease first", "Lock-in, escalation and deposit are shown before the price conversation starts."],
-                ["Yield is worked out for you", "Every pre-leased listing shows its rent and yield, so you can compare deals like for like."],
-                ["Only serious enquiries reach owners", "Buyers and operators sign in and are qualified by an agent before any introduction."],
-              ].map(([title, text], i) => (
-                <motion.li
-                  key={title}
-                  variants={cardVariants}
-                  initial="hidden"
-                  animate={trustIn ? "visible" : "hidden"}
-                  custom={i}
-                  className="flex gap-4 py-5"
-                >
-                  <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-(--brand-blue-500)" strokeWidth={1.6} />
-                  <div>
-                    <p className="font-semibold text-(--navy)">{title}</p>
-                    <p className="mt-1 text-[15px] leading-relaxed text-(--slate-500)">{text}</p>
-                  </div>
-                </motion.li>
-              ))}
-            </ul>
-          </motion.div>
-
-          {/* FAQ */}
-          <motion.div
-            initial={{ opacity: 0, y: 24 }}
-            animate={trustIn ? { opacity: 1, y: 0 } : {}}
-            transition={{ duration: 0.6, delay: 0.12 }}
-          >
-            <h2 className="font-display text-[1.9rem] font-semibold text-(--navy) lg:mt-9">
-              Common questions
-            </h2>
-
-            <div className="mt-10 space-y-3">
-              {FAQ.map((item) => (
-                <details
-                  key={item.q}
-                  className="group rounded-2xl border border-(--brand-blue-100) bg-white px-5 py-4 transition-shadow open:shadow-[0_18px_40px_rgba(40,83,141,0.10)]"
-                >
-                  <summary className="flex cursor-pointer list-none items-center justify-between gap-3 rounded-lg text-[15px] font-semibold text-(--navy) marker:hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-(--brand-blue-500)">
-                    {item.q}
-                    <span className="text-lg font-light text-(--slate-400) transition group-open:rotate-45">+</span>
-                  </summary>
-                  <p className="mt-3 text-[15px] leading-relaxed text-(--slate-500)">{item.a}</p>
-                </details>
-              ))}
-            </div>
-          </motion.div>
-        </div>
-      </section>
+      {/* ─── FAQ: same component as the About, Listings and List Property pages ── */}
+      <div className="mx-auto max-w-7xl px-4 pb-28 pt-24 sm:px-6 lg:px-12">
+        <ContactFAQ
+          title="Before you ask"
+          intro="Deals here run for a decade, so the details matter. Here is how we handle them."
+          points={HOME_POINTS}
+          faqs={FAQ}
+        />
+      </div>
     </>
   );
 }

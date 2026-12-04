@@ -81,7 +81,7 @@ const Navbar = () => {
 
   return (
     <>
-      <nav className="sticky top-0 z-40 w-full border-b bg-white/70 shadow-sm">
+      <nav className="sticky top-0 z-40 w-full border-b bg-white/85 shadow-sm backdrop-blur-md">
         <div className="mx-auto flex h-[74px] max-w-screen-xl items-center justify-between px-4 sm:px-6 lg:px-8">
           <Link href="/" className="flex items-center">
             <Image
