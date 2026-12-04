@@ -161,7 +161,12 @@ function toFormInitialValues(property: ApiPropertyItem): PropertyFormInitialValu
   return {
     ...(property as PropertyFormInitialValues),
     id: property.id,
-    photo_count: ((property as { documents?: unknown[] }).documents ?? []).length,
+    photos: ((property as { documents?: { id: string | number; document_file?: string }[] }).documents ?? [])
+      .filter((d) => d.document_file)
+      .map((d) => ({
+        id: String(d.id),
+        url: /^https?:\/\//.test(d.document_file!) ? d.document_file! : `${process.env.NEXT_PUBLIC_MEDIA_BASE_URL || ''}${d.document_file}`,
+      })),
     owner_company_name: property.owner_company_name ?? '',
     phone_number: property.phone_number ?? '',
     email_address: property.email_address ?? '',

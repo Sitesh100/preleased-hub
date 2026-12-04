@@ -16,7 +16,7 @@ const MAX_PHOTOS = 5;
 
 export interface PropertyFormInitialValues {
   id?: string;
-  photo_count?: number; // photos already saved on the listing (edit mode)
+  photos?: { id: string; url: string }[]; // photos already saved on the listing (edit mode)
   owner_company_name?: string;
   phone_number?: string;
   email_address?: string;
@@ -196,6 +196,7 @@ export default function PropertyListingForm({
   const [description, setDescription] = useState("");
 
   const [uploadedFiles, setUploadedFiles] = useState<File[]>([]);
+  const [removedPhotoIds, setRemovedPhotoIds] = useState<string[]>([]);
   const [previewUrls, setPreviewUrls] = useState<{ file: File; url: string }[]>([]);
 
   const [authOpen, setAuthOpen] = useState(false);
@@ -225,7 +226,7 @@ export default function PropertyListingForm({
       setExpectedMonthlyRent(""); setSecurityDeposit("");
       setAnnualRentalIncome(""); setLockInPeriod("");
       setOwnerName(""); setContactNumber(""); setEmailAddress("");
-      setDescription(""); setUploadedFiles([]); setPreviewUrls([]);
+      setDescription(""); setUploadedFiles([]); setPreviewUrls([]); setRemovedPhotoIds([]);
       setError(null); setSuccessMessage(null);
       return;
     }
@@ -233,44 +234,45 @@ export default function PropertyListingForm({
     setCity(initialValues.city ?? "");
     setLocationArea(initialValues.location ?? initialValues.location_area ?? initialValues.full_address ?? "");
     setPropertyTypeLabel(propertyTypeLabelFromValue(initialValues.property_type));
-    setPropertyTypeValue(initialValues.property_type !== undefined ? Number(initialValues.property_type) : null);
+    setPropertyTypeValue(initialValues.property_type != null ? Number(initialValues.property_type) : null);
     setTotalRooms(
-      initialValues.rooms !== undefined
+      initialValues.rooms != null
         ? String(initialValues.rooms)
-        : initialValues.rooms_keys !== undefined
+        : initialValues.rooms_keys != null
           ? String(initialValues.rooms_keys)
           : ""
     );
-    setBuiltUpArea(initialValues.built_up_area !== undefined ? String(initialValues.built_up_area) : "");
-    setPlotArea(initialValues.total_plot_area !== undefined ? String(initialValues.total_plot_area) : "");
+    setBuiltUpArea(initialValues.built_up_area != null ? String(initialValues.built_up_area) : "");
+    setPlotArea(initialValues.total_plot_area != null ? String(initialValues.total_plot_area) : "");
     setListingKey(listingKeyFromValue(initialValues.listing_type ?? initialValues.intent));
     setSellingPrice(
-      initialValues.selling_price !== undefined
+      initialValues.selling_price != null
         ? String(initialValues.selling_price)
-        : initialValues.expected_price_rent !== undefined
+        : initialValues.expected_price_rent != null
           ? String(initialValues.expected_price_rent)
           : ""
     );
     setExpectedMonthlyRent(
-      initialValues.expected_monthly_rent !== undefined
+      initialValues.expected_monthly_rent != null
         ? String(initialValues.expected_monthly_rent)
-        : initialValues.current_monthly_income !== undefined
+        : initialValues.current_monthly_income != null
           ? String(initialValues.current_monthly_income)
           : ""
     );
-    setSecurityDeposit(initialValues.security_deposit !== undefined ? String(initialValues.security_deposit) : "");
-    setAnnualRentalIncome(initialValues.annual_rental_income !== undefined ? String(initialValues.annual_rental_income) : "");
-    setLockInPeriod(initialValues.lock_in_period !== undefined ? String(initialValues.lock_in_period) : "");
+    setSecurityDeposit(initialValues.security_deposit != null ? String(initialValues.security_deposit) : "");
+    setAnnualRentalIncome(initialValues.annual_rental_income != null ? String(initialValues.annual_rental_income) : "");
+    setLockInPeriod(initialValues.lock_in_period != null ? String(initialValues.lock_in_period) : "");
     setOwnerName(initialValues.owner_company_name ?? "");
     setContactNumber(initialValues.phone_number ?? "");
     setEmailAddress(initialValues.email_address ?? "");
     setDescription(initialValues.property_description ?? "");
-    setUploadedFiles([]); setPreviewUrls([]);
+    setUploadedFiles([]); setPreviewUrls([]); setRemovedPhotoIds([]);
     setError(null); setSuccessMessage(null);
   }, [initialValues]);
 
   // The API stores at most MAX_PHOTOS per listing, counting photos already saved.
-  const savedPhotos = initialValues?.photo_count ?? 0;
+  const keptPhotos = (initialValues?.photos ?? []).filter((ph) => !removedPhotoIds.includes(ph.id));
+  const savedPhotos = keptPhotos.length;
   const photoRoom = Math.max(MAX_PHOTOS - savedPhotos - uploadedFiles.length, 0);
 
   function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
@@ -335,6 +337,7 @@ export default function PropertyListingForm({
         if (uploadedFiles.length > 0)
           updatePayload.uploaded_documents =
             uploadedFiles.length === 1 ? uploadedFiles[0] : uploadedFiles;
+        if (removedPhotoIds.length > 0) updatePayload.delete_document_ids = removedPhotoIds;
         const result = await updateProperty(updatePayload).unwrap();
         setSuccessMessage(result.message ?? "Property updated successfully.");
       } else {
@@ -368,7 +371,7 @@ export default function PropertyListingForm({
     propertyPrice: price,
     monthlyRent: listingKey === "preleased" ? Math.round(annual / 12) : toNum(expectedMonthlyRent),
     roi: listingKey === "preleased" && price > 0 ? (annual / price) * 100 : 0,
-    imageUrl: previewUrls[0]?.url ?? "",
+    imageUrl: keptPhotos[0]?.url ?? previewUrls[0]?.url ?? "",
     currency: "₹",
     propertyStatus: listingKey === "preleased" ? "Pre-Leased" : listingKey === "lease" ? "Lease-Ready" : "Sale",
     statusLabel: "",
@@ -511,6 +514,21 @@ export default function PropertyListingForm({
 
             <Section title="Photos" hint={`Up to ${MAX_PHOTOS}, JPG, PNG or WebP, 5 MB each. The first one is the cover.`}>
               <div className="grid grid-cols-3 gap-2 @lg:grid-cols-5">
+                {keptPhotos.map((ph, i) => (
+                  <div key={ph.id} className={`relative aspect-square overflow-hidden rounded-lg bg-slate-100 ${i === 0 ? "border-2 border-[#28538d]" : "border border-slate-200"}`}>
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={ph.url} alt={`Saved photo ${i + 1}`} className="h-full w-full object-cover" />
+                    {i === 0 && <span className="absolute bottom-1.5 left-1.5 rounded bg-[#28538d] px-1.5 py-0.5 text-[11px] font-medium text-white">Cover</span>}
+                    <button
+                      type="button"
+                      aria-label={`Remove saved photo ${i + 1}`}
+                      onClick={() => setRemovedPhotoIds((prev) => [...prev, ph.id])}
+                      className="absolute right-1.5 top-1.5 flex h-6 w-6 items-center justify-center rounded-full bg-slate-900/70 text-white hover:bg-red-600"
+                    >
+                      <X className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                ))}
                 {previewUrls.map(({ file, url }, i) => (
                   <div key={url} className={`relative aspect-square overflow-hidden rounded-lg border bg-slate-100 ${i === 0 && !savedPhotos ? "border-2 border-[#28538d]" : "border-slate-200"}`}>
                     {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -538,7 +556,13 @@ export default function PropertyListingForm({
                 ))}
               </div>
               <p className="mt-3 text-[13px] text-slate-500">
-                {savedPhotos + uploadedFiles.length} of {MAX_PHOTOS} used{savedPhotos ? `, ${savedPhotos} already saved on this listing` : ""}.
+                {savedPhotos + uploadedFiles.length} of {MAX_PHOTOS} used.
+                {removedPhotoIds.length > 0 && (
+                  <>
+                    {" "}{removedPhotoIds.length} saved photo{removedPhotoIds.length > 1 ? "s" : ""} will be removed when you save.{" "}
+                    <button type="button" onClick={() => setRemovedPhotoIds([])} className="font-medium text-[#28538d] hover:underline">Undo</button>
+                  </>
+                )}
               </p>
             </Section>
 

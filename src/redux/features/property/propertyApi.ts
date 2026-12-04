@@ -24,6 +24,7 @@ export interface ICreatePropertyRequest {
 
 export interface IUpdatePropertyRequest extends Partial<ICreatePropertyRequest> {
   id: string;
+  delete_document_ids?: string[]; // saved photos to remove; the API only touches this listing's photos
 }
 
 export const LEAD_ROLES = ["Buyer / Investor", "Hotel Operator", "Tenant / Lessee"] as const;
