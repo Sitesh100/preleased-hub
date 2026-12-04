@@ -10,8 +10,11 @@ import {
   type IUpdatePropertyRequest,
 } from "@/src/redux/features/property/propertyApi";
 
+const MAX_PHOTOS = 5;
+
 export interface PropertyFormInitialValues {
   id?: string;
+  photo_count?: number; // photos already saved on the listing (edit mode)
   owner_company_name?: string;
   phone_number?: string;
   email_address?: string;
@@ -242,9 +245,21 @@ export default function PropertyListingForm({
     setError(null); setSuccessMessage(null);
   }, [initialValues]);
 
+  // The API stores at most MAX_PHOTOS per listing, counting photos already saved.
+  const savedPhotos = initialValues?.photo_count ?? 0;
+  const photoRoom = Math.max(MAX_PHOTOS - savedPhotos - uploadedFiles.length, 0);
+
   function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
     if (!e.target.files) return;
-    const newFiles = Array.from(e.target.files);
+    const picked = Array.from(e.target.files);
+    e.target.value = ""; // let the same file be picked again after removing it
+    const images = picked.filter((f) => f.type.startsWith("image/"));
+    const newFiles = images.slice(0, photoRoom);
+    if (images.length < picked.length) setError("Only photos (JPG, PNG or WebP) can be uploaded.");
+    else if (newFiles.length < images.length)
+      setError(`A listing can have at most ${MAX_PHOTOS} photos${savedPhotos ? ` (${savedPhotos} already saved)` : ""}. Extra photos were not added.`);
+    else setError(null);
+    if (!newFiles.length) return;
     setUploadedFiles((prev) => [...prev, ...newFiles]);
     newFiles.forEach((file) => {
       if (file.type.startsWith("image/")) {
@@ -399,16 +414,20 @@ export default function PropertyListingForm({
             />
           </Section>
 
-          <Section title="Photos & Documents">
-            <label className="flex cursor-pointer flex-col items-center justify-center rounded-[10px] border-[1.5px] border-dashed border-[#d1d5db] bg-[#fafafa] py-6 text-center transition-colors hover:border-[#4f46e5] hover:bg-[#f5f3ff]">
+          <Section title="Photos">
+            <label className={`flex flex-col items-center justify-center rounded-[10px] border-[1.5px] border-dashed border-[#d1d5db] bg-[#fafafa] py-6 text-center transition-colors ${photoRoom ? "cursor-pointer hover:border-[#4f46e5] hover:bg-[#f5f3ff]" : "cursor-not-allowed opacity-60"}`}>
               <Upload className="mb-2 h-6 w-6 text-[#9ca3af]" />
               <p className="text-[14px] font-medium text-[#374151]">
-                {uploadedFiles.length > 0
-                  ? `${uploadedFiles.length} file${uploadedFiles.length > 1 ? "s" : ""} — add more`
-                  : "Upload photos & documents"}
+                {photoRoom === 0
+                  ? `Photo limit reached (${MAX_PHOTOS} per listing)`
+                  : uploadedFiles.length > 0
+                    ? `${uploadedFiles.length} photo${uploadedFiles.length > 1 ? "s" : ""} added — add more`
+                    : "Upload property photos"}
               </p>
-              <p className="mt-1 text-[12px] text-[#9ca3af]">Images, PDFs, brochures</p>
-              <input type="file" className="hidden" multiple accept="image/*,.pdf,.doc,.docx" onChange={handleFileChange} />
+              <p className="mt-1 text-[12px] text-[#9ca3af]">
+                JPG, PNG or WebP · up to {MAX_PHOTOS} photos{savedPhotos ? ` (${savedPhotos} already saved)` : ""} · 5 MB each
+              </p>
+              <input type="file" className="hidden" multiple accept="image/jpeg,image/png,image/webp" disabled={!photoRoom} onChange={handleFileChange} />
             </label>
 
             {previewUrls.length > 0 && (

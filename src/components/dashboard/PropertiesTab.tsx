@@ -161,6 +161,7 @@ function toFormInitialValues(property: ApiPropertyItem): PropertyFormInitialValu
   return {
     ...(property as PropertyFormInitialValues),
     id: property.id,
+    photo_count: ((property as { documents?: unknown[] }).documents ?? []).length,
     owner_company_name: property.owner_company_name ?? '',
     phone_number: property.phone_number ?? '',
     email_address: property.email_address ?? '',
