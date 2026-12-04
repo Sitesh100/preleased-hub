@@ -121,6 +121,8 @@ export default function BuyerLesseeDashboard({ role }: BuyerLesseeDashboardProps
   // Read the session after mount: localStorage doesn't exist during SSR (avoids a hydration mismatch).
   const [session, setSession] = useState<DashboardSession | null | undefined>(undefined);
   const [sidebarOpen, setSidebarOpen] = useState(true);
+  // Phones get the icon-only rail so the page keeps its width.
+  useEffect(() => { if (window.matchMedia("(max-width: 767px)").matches) setSidebarOpen(false); }, []);
   const [page, setPage] = useState(1);
   const { data, isLoading, isFetching, isError, error } = useGetMyInquiriesQuery({ page, page_size: 10 });
   // Counts over every page, from the server.

@@ -277,15 +277,12 @@ export default function PropertiesTab() {
         </div>
 
         {showForm && (
-          <div className="mb-5 rounded-2xl border border-slate-200 bg-white p-3 shadow-sm sm:p-5">
-            <p className="mb-3 text-sm text-gray-500">
-              {editingProperty
-                ? 'Update your listing details and save to send changes for review.'
-                : 'Post a new property directly from dashboard using the same listing form used on website.'}
-            </p>
+          <div className="mb-5">
+            {editingProperty && (
+              <p className="mb-3 text-sm text-slate-500">Saving sends your changes to our team for review.</p>
+            )}
             <PropertyListingForm
-              submitLabel={editingProperty ? 'Update Property' : 'Submit Listing For Review'}
-              className="rounded-2xl border border-[#d5dee9] bg-[#f5f6f8] p-4 shadow-none sm:p-5"
+              submitLabel={editingProperty ? 'Save changes' : 'Submit for review'}
               initialValues={editingProperty}
               onSuccess={handleFormSuccess}
               onCancel={editingProperty ? handleCancelEdit : undefined}

@@ -27,6 +27,8 @@ export default function SellerDashboardPage() {
   const [session, setSession] = useState<DashboardSession | null>(null);
   const [active, setActive] = useState<NavItem>('properties');
   const [sidebarOpen, setSidebarOpen] = useState(true);
+  // Phones get the icon-only rail so the page keeps its width.
+  useEffect(() => { if (window.matchMedia("(max-width: 767px)").matches) setSidebarOpen(false); }, []);
 
   useEffect(() => {
     const current = getDashboardSession();
