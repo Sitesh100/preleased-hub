@@ -8,10 +8,10 @@ interface FAQItem {
 }
 
 const TRUST_FEATURES = [
-  "Verified listing onboarding",
-  "Transparent hospitality-only positioning",
-  "Income investment storytelling",
-  "Premium buyer and operator experience",
+  "Every listing is reviewed before it goes live",
+  "Hotels, resorts and hospitality property only",
+  "Rent and lock-in shown on pre-leased listings",
+  "A PreleaseHub agent follows up every enquiry",
 ];
 
 const FAQS: FAQItem[] = [
@@ -92,14 +92,11 @@ export default function ContactFAQ() {
       {/* Section header */}
       <div className="mb-10 grid gap-10 lg:grid-cols-12 lg:gap-10">
         <div className="lg:col-span-5">
-          <span className="inline-block rounded-full bg-[#e8f0fb] px-3 py-1 text-xs font-semibold uppercase tracking-wide text-[#2f6bbf]">
-            Trust & FAQ
-          </span>
-          <h2 className="mt-3 font-display text-3xl font-bold text-[#0f1f4b] leading-snug">
-            Built to feel credible, focused, and premium
+          <h2 className=" font-display text-3xl font-bold text-[#0f1f4b] leading-snug">
+            Before you get in touch
           </h2>
           <p className="mt-3 text-sm leading-relaxed text-[#64748b]">
-            Every feature on PreleaseHub is designed around the needs of hospitality real estate — not generic property listings.
+            What you can expect from us, and answers to the questions people ask most.
           </p>
 
           {/* Trust features */}
@@ -122,10 +119,7 @@ export default function ContactFAQ() {
         <div className="lg:col-span-7">
           <div className="rounded-3xl border border-[#e2eaf6] bg-white shadow-sm overflow-hidden">
             <div className="border-b border-[#e2eaf6] px-6 py-4">
-              <p className="text-xs font-semibold uppercase tracking-wide text-[#94a3b8]">
-                Frequently asked questions
-              </p>
-              <h3 className="mt-0.5 text-lg font-bold text-[#0f1f4b]">Common questions</h3>
+              <h3 className=" text-lg font-bold text-[#0f1f4b]">Common questions</h3>
             </div>
 
             <div className="divide-y divide-[#e2eaf6]">
