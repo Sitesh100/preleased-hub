@@ -60,6 +60,15 @@ export interface IFilterPropertiesRequest extends IPageParams {
   property_type?: string | number;
   listing_type?: string | number;
   area?: string | number;
+  state?: string;
+  rooms_min?: string | number;
+  rooms_max?: string | number;
+  price_min?: number; // rupees
+  price_max?: number;
+  rent_min?: number; // rupees per month
+  rent_max?: number;
+  operational_status?: string;
+  lease_structure?: string;
 }
 
 export interface IMyInquiryItem {
@@ -160,6 +169,12 @@ const propertyApi = baseApi.injectEndpoints({
       invalidatesTags: ["Property"],
     }),
 
+    // Owner confirms the listing is still available: restarts its validity period.
+    confirmProperty: builder.mutation<ICreatePropertyResponse, string>({
+      query: (id: string) => ({ url: `/user/v1/property/listing/property_confirm/${id}/`, method: "PATCH" }),
+      invalidatesTags: ["Property"],
+    }),
+
     deleteProperty: builder.mutation<IDeletePropertyResponse, string>({
       query: (id: string) => ({
         url: `/user/v1/property/listing/property_delete/${id}/`,
@@ -236,6 +251,7 @@ export const {
   useViewPropertyQuery,
   useUpdatePropertyMutation,
   useDeletePropertyMutation,
+  useConfirmPropertyMutation,
   useCreateInquiryMutation,
   useGetMyInquiriesQuery,
   useGetSellerReceivedInquiriesQuery,

@@ -4,13 +4,17 @@ import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useDispatch } from 'react-redux';
-import { ArrowRight, CalendarCheck, FileText, Handshake, Inbox, MessageCircle, Search, UserCheck } from 'lucide-react';
+import { ArrowRight, Bookmark, CalendarCheck, CalendarDays, ClipboardList, FileText, Handshake, Inbox, MessageCircle, Search, UserCheck } from 'lucide-react';
 import Pagination, { pageInfo } from '@/src/components/shared/Pagination';
 import Sidebar from '@/src/components/dashboard/Sidebar';
 import Topbar from '@/src/components/dashboard/Topbar';
 import StatCard from '@/src/components/dashboard/StatCard';
 import LeadProgress from '@/src/components/dashboard/LeadProgress';
 import Badge from '@/src/components/dashboard/Badge';
+import RequirementsTab from '@/src/components/dashboard/RequirementsTab';
+import VisitsTab from '@/src/components/dashboard/VisitsTab';
+import ShortlistTab from '@/src/components/dashboard/ShortlistTab';
+import { MODE_LABEL, type SharedVisit, visitState, whenIST } from '@/src/lib/visits';
 import {
   IGetMyInquiriesQueryResponse,
   IMyInquiryItem,
@@ -19,9 +23,10 @@ import {
 import {
   clearDashboardSession,
   DashboardRole,
-  type DashboardSession,
   getDashboardSession,
   roleLabel,
+  startSidebarOpen,
+  useDashboardSession,
 } from '@/src/lib/dashboard-auth';
 import { whatsappEnquiryLink } from '@/src/lib/whatsapp';
 import { setLogOut } from '@/src/redux/features/auth/authSlice';
@@ -43,6 +48,8 @@ type InquiryCard = {
   agentName: string;
   visitPlanned: boolean;
   visitDate: string;
+  updates: { title: string; detail: string; at: string }[];
+  nextVisit: SharedVisit | null;
 };
 
 function asRecord(value: unknown): Record<string, unknown> | null {
@@ -102,6 +109,9 @@ function normalizeInquiries(items: IMyInquiryItem[]): InquiryCard[] {
       agentName: firstText(record.agent_name) ?? '',
       visitPlanned: record.visit_planned === true,
       visitDate: firstText(record.visit_date) ?? '',
+      // Buyer-side updates from the RM, newest first (the API sends only the prospect's own).
+      updates: Array.isArray(record.activities) ? (record.activities as InquiryCard['updates']).slice(0, 3) : [],
+      nextVisit: ((record.visits as SharedVisit[] | undefined) ?? []).find((v) => v.status === 'scheduled') ?? null,
     };
   });
 }
@@ -118,12 +128,10 @@ function getErrorMessage(error: unknown): string {
 export default function BuyerLesseeDashboard({ role }: BuyerLesseeDashboardProps) {
   const router = useRouter();
   const dispatch = useDispatch<AppDispatch>();
-  // Read the session after mount: localStorage doesn't exist during SSR (avoids a hydration mismatch).
-  const [session, setSession] = useState<DashboardSession | null | undefined>(undefined);
-  const [sidebarOpen, setSidebarOpen] = useState(true);
-  // Phones get the icon-only rail so the page keeps its width.
-  useEffect(() => { if (window.matchMedia("(max-width: 767px)").matches) setSidebarOpen(false); }, []);
+  const session = useDashboardSession();
+  const [sidebarOpen, setSidebarOpen] = useState(startSidebarOpen);
   const [page, setPage] = useState(1);
+  const [tab, setTab] = useState<'requests' | 'visits' | 'shortlist' | 'requirements'>('requests');
   const { data, isLoading, isFetching, isError, error } = useGetMyInquiriesQuery({ page, page_size: 10 });
   // Counts over every page, from the server.
   const summary = ((data as { summary?: Record<string, number> } | undefined)?.summary ?? {}) as Record<string, number>;
@@ -134,8 +142,6 @@ export default function BuyerLesseeDashboard({ role }: BuyerLesseeDashboardProps
   useEffect(() => {
     const current = getDashboardSession();
     if (!current || current.role !== role) router.replace('/');
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    else setSession(current);
   }, [role, router]);
 
   if (!session || session.role !== role) {
@@ -145,7 +151,6 @@ export default function BuyerLesseeDashboard({ role }: BuyerLesseeDashboardProps
   function handleLogout() {
     dispatch(setLogOut());
     clearDashboardSession();
-    setSession(null);
     router.replace('/');
   }
 
@@ -156,9 +161,14 @@ export default function BuyerLesseeDashboard({ role }: BuyerLesseeDashboardProps
   return (
     <div className="flex h-full bg-slate-50">
       <Sidebar
-        active="requests"
-        onNav={() => {}}
-        items={[{ id: 'requests', label: 'My Enquiries', icon: FileText, count: summary.total ?? 0 }]}
+        active={tab}
+        onNav={setTab}
+        items={[
+          { id: 'requests', label: 'My Interests', icon: FileText, count: summary.total ?? 0 },
+          { id: 'visits', label: 'My Visits', icon: CalendarDays },
+          { id: 'shortlist', label: 'My Shortlist', icon: Bookmark },
+          { id: 'requirements', label: 'My Requirements', icon: ClipboardList },
+        ]}
         onLogout={handleLogout}
         open={sidebarOpen}
         onToggle={() => setSidebarOpen((p) => !p)}
@@ -171,6 +181,11 @@ export default function BuyerLesseeDashboard({ role }: BuyerLesseeDashboardProps
         <Topbar heading={`${roleTitle} Dashboard`} sub="Track every property you have shown interest in" />
 
         <main className="flex-1 overflow-y-auto p-4 sm:p-6">
+          {tab !== 'requests' ? (
+            <div className="mx-auto w-full max-w-6xl">
+              {tab === 'visits' ? <VisitsTab /> : tab === 'shortlist' ? <ShortlistTab /> : <RequirementsTab />}
+            </div>
+          ) : (
           <div className="mx-auto w-full max-w-6xl space-y-6">
             <section className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-[#0f3557] to-[#1a6db5] p-6 text-white shadow-sm sm:p-8">
               <div className="absolute -right-10 -top-10 h-40 w-40 rounded-full bg-white/10" />
@@ -180,7 +195,7 @@ export default function BuyerLesseeDashboard({ role }: BuyerLesseeDashboardProps
                   <p className="text-sm text-sky-200">Welcome back{firstName ? `, ${firstName}` : ''} 👋</p>
                   <h2 className="mt-1 text-2xl font-bold sm:text-3xl">Find your next deal</h2>
                   <p className="mt-2 max-w-xl text-sm text-white/75">
-                    Browse verified {lookingFor}. Tap &ldquo;I am Interested&rdquo; on any listing and our agent will
+                    Browse reviewed {lookingFor}. Tap &ldquo;Show Interest&rdquo; on any listing and our agent will
                     connect with you within 24 hours.
                   </p>
                 </div>
@@ -206,9 +221,9 @@ export default function BuyerLesseeDashboard({ role }: BuyerLesseeDashboardProps
                   <FileText className="h-5 w-5" />
                 </div>
                 <div>
-                  <h2 className="text-lg font-bold leading-tight text-slate-900">My Enquiries</h2>
+                  <h2 className="text-lg font-bold leading-tight text-slate-900">My Interests</h2>
                   <p className="mt-1 text-sm text-slate-500">
-                    Your PreleaseHub relationship manager handles each enquiry end-to-end — calls, site visits and paperwork.
+                    Your PreleaseHub relationship manager coordinates each enquiry — calls, site visits and follow-up.
                   </p>
                 </div>
               </div>
@@ -226,7 +241,7 @@ export default function BuyerLesseeDashboard({ role }: BuyerLesseeDashboardProps
                   <div className="rounded-2xl border border-dashed border-slate-200 bg-slate-50 p-10 text-center">
                     <Inbox className="mx-auto h-10 w-10 text-slate-300" />
                     <p className="mt-3 text-sm font-semibold text-slate-700">No enquiries yet</p>
-                    <p className="mt-1 text-sm text-slate-500">Open any listing and click &ldquo;I am Interested&rdquo;.</p>
+                    <p className="mt-1 text-sm text-slate-500">Open any listing and click &ldquo;Show Interest&rdquo;.</p>
                     <Link href="/listings" className="mt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-[#1a6db5] hover:underline">
                       Browse listings <ArrowRight className="h-4 w-4" />
                     </Link>
@@ -276,6 +291,26 @@ export default function BuyerLesseeDashboard({ role }: BuyerLesseeDashboardProps
                         </p>
                       </div>
 
+                      {request.nextVisit && (
+                        <p className="mt-3 flex flex-wrap items-center gap-2 rounded-xl border border-sky-100 bg-sky-50 px-3 py-2 text-sm text-sky-900">
+                          <CalendarCheck className="h-4 w-4 shrink-0" />
+                          {MODE_LABEL[request.nextVisit.mode]}: <b>{whenIST(request.nextVisit.scheduled_at)}</b>
+                          <span className="text-xs text-sky-700">({visitState(request.nextVisit).label})</span>
+                        </p>
+                      )}
+
+                      {request.updates.length > 0 && (
+                        <ul className="mt-3 space-y-2 border-l-2 border-slate-200 pl-3">
+                          {request.updates.map((u, i) => (
+                            <li key={i} className="text-sm">
+                              <span className="font-semibold text-slate-800">{u.title}</span>{' '}
+                              <span className="text-xs text-slate-400">{new Date(u.at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}</span>
+                              <p className="text-slate-600">{u.detail}</p>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+
                       <div className="mt-4">
                         <LeadProgress status={request.status} />
                       </div>
@@ -288,6 +323,7 @@ export default function BuyerLesseeDashboard({ role }: BuyerLesseeDashboardProps
               </div>
             </section>
           </div>
+          )}
         </main>
       </div>
     </div>

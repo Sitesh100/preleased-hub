@@ -109,7 +109,7 @@ export default function ContactForm() {
             Let owners, investors, and operators connect faster
           </h2>
           <p className="mt-2 text-sm leading-relaxed text-[#64748b]">
-            Prefer a direct channel? Use any option below — we'll route you to the right person.
+            Prefer a direct channel? Use any option below — we&apos;ll route you to the right person.
           </p>
         </div>
 
@@ -162,7 +162,7 @@ export default function ContactForm() {
         {/* Response time note */}
         <div className="flex items-center gap-2 rounded-2xl border border-[#e2eaf6] bg-[#f8fafc] px-4 py-3">
           <span className="h-2 w-2 shrink-0 rounded-full bg-[#22c55e]" />
-          <p className="text-xs text-[#64748b]">We respond fast — usually within 24 hours</p>
+          <p className="text-xs text-[#64748b]">Monday to Saturday, 10am to 7pm IST</p>
         </div>
       </aside>
 
@@ -171,7 +171,7 @@ export default function ContactForm() {
         <div className="rounded-3xl border border-[#e2eaf6] bg-white p-7 shadow-sm md:p-10">
           <h3 className="font-display text-xl font-bold text-[#0f1f4b]">Send us a message</h3>
           <p className="mt-1 text-sm text-[#64748b]">
-            Share a bit about what you're looking for. The more context, the better we can help.
+            Share a bit about what you&apos;re looking for. The more context, the better we can help.
           </p>
 
           <form onSubmit={handleSubmit(onSubmit)} noValidate className="mt-7 space-y-5">

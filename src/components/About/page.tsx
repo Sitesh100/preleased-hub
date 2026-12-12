@@ -10,11 +10,11 @@ const INCOME = "#1f8a5b"; // used only for rent and income
 const STEPS = [
   { title: "An operator leases the hotel", body: "A hotel company signs a multi-year lease, runs the property and pays the owner a fixed monthly rent." },
   { title: "The owner lists it here", body: "The property comes onto PreleaseHub with the lease still in place. Our team checks the listing before it goes live." },
-  { title: "You buy it, the rent comes to you", body: "The operator keeps running the hotel. From the month you take ownership, the rent is paid to you." },
+  { title: "You buy it, the lease comes with it", body: "The operator keeps running the hotel and, under the existing lease, pays the rent to you as the new owner." },
 ] as const;
 
 const COMPARE = [
-  { row: "When income starts", empty: "Only after you find and sign an operator", pre: "From your first month, under the existing lease" },
+  { row: "When income starts", empty: "Only after you find and sign an operator", pre: "Rent is already contracted under the existing lease" },
   { row: "Who runs the hotel", empty: "You find, hire and manage someone", pre: "The operator already running it" },
   { row: "How much it will earn", empty: "Unknown until a deal is signed", pre: "Written in the lease you can review before buying" },
   { row: "Risk of sitting empty", empty: "Yours from day one", pre: "Lower while the lock-in period runs" },
@@ -31,7 +31,7 @@ const AUDIENCES = [
   {
     icon: Building2,
     who: "Operators",
-    what: "Find properties whose owners want a hotel company to lease and run them, and talk to the owner side directly.",
+    what: "Find properties whose owners want a hotel company to lease and run them. Our team coordinates the introduction with the owner.",
     cta: "See properties for lease",
     href: "/listings?intent=lease",
   },
@@ -45,7 +45,7 @@ const AUDIENCES = [
 ] as const;
 
 const PROMISES = [
-  { icon: BadgeCheck, title: "Listings are checked", body: "Every property is reviewed by our team before it appears on the site." },
+  { icon: BadgeCheck, title: "Listings are reviewed", body: "Every property is reviewed by our team before it appears on the site. A review is not legal or financial due diligence." },
   { icon: Headset, title: "A real person follows up", body: "Each enquiry is assigned to a PreleaseHub agent who coordinates between you and the owner." },
   { icon: FileText, title: "Hospitality only", body: "Hotels, resorts, villas, serviced apartments and holiday homes. Nothing else to wade through." },
 ] as const;
@@ -121,15 +121,16 @@ export default function About() {
         <div>
           <p className="text-[15px] font-medium text-(--brand-blue-700)">About PreleaseHub</p>
           <h1 className="mt-3 font-display text-[2.6rem] font-semibold leading-[1.05] text-(--navy) sm:text-[3.4rem]">
-            Own a hotel that already pays rent
+            Making hospitality property transactions more organised
           </h1>
           <p className="mt-6 max-w-[34rem] text-[17px] leading-relaxed text-slate-600">
-            PreleaseHub is India&apos;s marketplace for hospitality property. Most of what you&apos;ll find here is
-            pre-leased: a hotel company is already running the property and paying rent, so the income
-            doesn&apos;t wait for you to find a tenant.
+            PreleaseHub is a specialist hospitality real estate platform. We work with property owners, investors,
+            developers and hotel operators who want to buy, sell, lease or manage hospitality assets.
           </p>
           <p className="mt-4 max-w-[34rem] text-[17px] leading-relaxed text-slate-600">
-            Owners also list hotels to sell outright or to lease, and operators come here to find their next property.
+            Room configuration, operating condition, lease structure, licences, utilities, operator fit and financial
+            performance all affect whether an asset is suitable. PreleaseHub brings this information into a structured
+            process and helps coordinate relevant introductions, property visits and transaction discussions.
           </p>
           <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3">
             <Link
@@ -139,7 +140,7 @@ export default function About() {
               Browse pre-leased hotels <ArrowRight className="h-4 w-4" />
             </Link>
             <Link href="/#earnings" className="text-[15px] font-semibold text-(--brand-blue-700) underline-offset-4 hover:underline">
-              Work out what you could earn
+              Estimate rent and gross yield
             </Link>
           </div>
         </div>
@@ -177,7 +178,7 @@ export default function About() {
             ))}
           </div>
           <p className="mt-4 text-[13px] text-slate-500">
-            Rent and lock-in differ for every property. Each listing shows its own figures, and you can review the lease before you commit.
+            Rent and lock-in differ for every property. Contracted rent is not guaranteed income: review the lease, the operator and the termination terms, and complete independent due diligence before you commit.
           </p>
         </div>
       </section>
@@ -204,7 +205,7 @@ export default function About() {
       <section className="mx-auto max-w-7xl px-6 pb-4">
         <div className="grid gap-10 rounded-[28px] bg-(--navy-mid) px-6 py-10 text-white sm:px-10 md:py-12 lg:grid-cols-[0.9fr_1.4fr] lg:gap-16">
           <div>
-            <h2 className="font-display text-[1.9rem] font-semibold leading-tight">What we promise</h2>
+            <h2 className="font-display text-[1.9rem] font-semibold leading-tight">What we do</h2>
             <p className="mt-3 text-[15px] leading-relaxed text-white/70">
               Hospitality deals are usually scattered across brokers and word of mouth. We put them in one place and stay involved until you&apos;re talking to the right person.
             </p>

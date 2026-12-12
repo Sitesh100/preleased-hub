@@ -8,14 +8,12 @@ import {
   AnimatePresence,
   useScroll,
   useTransform,
-  useInView,
   useMotionValue,
   useSpring,
-  animate,
   type Transition,
   type MotionProps,
 } from "framer-motion";
-import { ShieldCheck, BadgeCheck, Clock, Users, ArrowRight } from "lucide-react";
+import { ShieldCheck, Building2, CalendarCheck, Headset, ArrowRight } from "lucide-react";
 
 import bannerImage from "@/src/assets/images/home.png";
 import jaipurImage from "@/src/assets/images/jaipur.jpg";
@@ -37,63 +35,64 @@ const fadeIn = (delay = 0): Pick<MotionProps, "initial" | "animate" | "transitio
   transition: { duration: 0.55, ease: EASE, delay } satisfies Transition,
 });
 
+// Only statements that describe what the team actually does (guide §2: no unsupported claims).
 const TRUST_BADGES = [
-  { label: "Verified listings",       Icon: BadgeCheck },
-  { label: "Trusted platform",        Icon: ShieldCheck },
-  { label: "45-day operator support", Icon: Clock       },
-  { label: "Direct owner connection", Icon: Users       },
+  { label: "Listings reviewed before publishing", Icon: ShieldCheck   },
+  { label: "Dedicated relationship manager",      Icon: Headset       },
+  { label: "Site visits coordinated",             Icon: CalendarCheck },
+  { label: "Hospitality assets only",             Icon: Building2     },
 ];
 
 const CTA_LINKS = [
-  { href: "/listings?intent=preleased", label: "PreLeased Property"     },
-  { href: "/listings?intent=lease",     label: "Want to Lease"          },
-  { href: "/listings?intent=sell",      label: "Sell / Lease / Operate" },
+  { href: "/listings",            label: "Explore Hospitality Properties" },
+  { href: "/post-property",       label: "List Your Property"             },
+  { href: "/for-operators#requirement", label: "I'm a hotel operator — submit my requirement" },
 ];
 
 const SLIDES = [
   {
     image: bannerImage,
-    badge: "Live Deal",
+    badge: "Illustrative example",
     badgeColor: "emerald" as const,
     label: "Structured Asset",
     title: "Running Hotel · Indore",
-    stats: [["Annual rent", "₹96 L"], ["Yield", "8.2%"], ["Lock-in", "9 yrs"]],
+    stats: [["Annual rent", "₹96 L"], ["Gross yield", "8.2%"], ["Lock-in", "9 yrs"]],
    
   },
   {
     image: jaipurImage,
-    badge: "New Listing",
+    badge: "Illustrative example",
     badgeColor: "sky" as const,
     label: "Boutique Property",
     title: "Heritage Haveli · Jaipur",
-    stats: [["Annual rent", "₹62 L"], ["Yield", "8.8%"], ["Lock-in", "10 yrs"]],
+    stats: [["Annual rent", "₹62 L"], ["Gross yield", "8.8%"], ["Lock-in", "10 yrs"]],
     
   },
   {
     image: mumbaiImage,
-    badge: "Hot Deal",
+    badge: "Illustrative example",
     badgeColor: "orange" as const,
     label: "Commercial Asset",
     title: "Business Hotel · Mumbai",
-    stats: [["Annual rent", "₹2.4 Cr"], ["Yield", "7.6%"], ["Lock-in", "12 yrs"]],
+    stats: [["Annual rent", "₹2.4 Cr"], ["Gross yield", "7.6%"], ["Lock-in", "12 yrs"]],
   
   },
   {
     image: bestDealsImage,
-    badge: "Best Deal",
+    badge: "Illustrative example",
     badgeColor: "violet" as const,
     label: "Serviced Apartment",
     title: "Service Suites · Bangalore",
-    stats: [["Annual rent", "₹1.1 Cr"], ["Yield", "9.1%"], ["Lock-in", "9 yrs"]],
+    stats: [["Annual rent", "₹1.1 Cr"], ["Gross yield", "9.1%"], ["Lock-in", "9 yrs"]],
    
   },
   {
     image: goaHotelImage,
-    badge: "Premium",
+    badge: "Illustrative example",
     badgeColor: "amber" as const,
     label: "Resort Property",
     title: "Boutique Resort · Goa",
-    stats: [["Annual rent", "₹1.5 Cr"], ["Yield", "8.5%"], ["Lock-in", "10 yrs"]],
+    stats: [["Annual rent", "₹1.5 Cr"], ["Gross yield", "8.5%"], ["Lock-in", "10 yrs"]],
    
   },
 ] as const;
@@ -105,47 +104,6 @@ const BADGE_DOT_COLORS = {
   violet:  "bg-violet-400 shadow-[0_0_6px_rgba(167,139,250,0.8)]",
   amber:   "bg-amber-400 shadow-[0_0_6px_rgba(251,191,36,0.8)]",
 };
-
-// ── Animated counter ──────────────────────────────────────────────────────────
-function AnimatedCounter({
-  target,
-  prefix = "",
-  suffix = "",
-  duration = 1.8,
-  delay = 0,
-}: {
-  target: number;
-  prefix?: string;
-  suffix?: string;
-  duration?: number;
-  delay?: number;
-}) {
-  const ref = useRef<HTMLSpanElement>(null);
-  const isInView = useInView(ref, { once: true, margin: "-60px" });
-  const motionVal = useMotionValue(0);
-
-  useEffect(() => {
-    if (!isInView) return;
-    const timer = setTimeout(() => {
-      const controls = animate(motionVal, target, {
-        duration,
-        ease: [0.22, 1, 0.36, 1],
-      });
-      return () => controls.stop();
-    }, delay * 1000);
-    return () => clearTimeout(timer);
-  }, [isInView, target, duration, delay, motionVal]);
-
-  useEffect(() => {
-    return motionVal.on("change", (v) => {
-      if (ref.current) {
-        ref.current.textContent = `${prefix}${Math.round(v)}${suffix}`;
-      }
-    });
-  }, [motionVal, prefix, suffix]);
-
-  return <span ref={ref}>{prefix}0{suffix}</span>;
-}
 
 // ── Mouse-tracking parallax hook ──────────────────────────────────────────────
 function useMouseParallax(strength = 20) {
@@ -325,7 +283,7 @@ export default function HeroSection() {
           <motion.div {...fadeIn(0.05)} className="mb-4 flex items-center gap-2.5">
             <span className="h-px w-8 bg-[var(--brand-blue-400)]" />
             <span className="text-[13px] font-medium text-[var(--brand-blue-500)]">
-              Hotels, resorts and villas that already pay rent
+              Hospitality real estate across India
             </span>
           </motion.div>
 
@@ -334,7 +292,7 @@ export default function HeroSection() {
             {...fadeUp(0.1)}
             className="font-display max-w-[19ch] text-[2.7rem] font-semibold leading-[1.02] tracking-[-0.03em] text-[var(--ink-900)] sm:text-[3rem] lg:text-[3.25rem] xl:text-[3.6rem]"
           >
-            Pre-leased, lease-ready &amp; income-generating hospitality assets.
+            Where hospitality properties meet the right investors and operators.
           </motion.h1>
 
           {/* sub */}
@@ -342,9 +300,10 @@ export default function HeroSection() {
             {...fadeUp(0.18)}
             className="mt-5 max-w-[48ch] text-[1.0625rem] leading-relaxed text-[var(--ink-600)] lg:mt-6 lg:text-[1.0625rem]"
           >
-            PreleaseHub connects verified owners, investors, and operators on one
-            focused platform making discovery, structuring, and direct deal closure
-            faster and more trusted.
+            Discover, buy, sell and lease hotels, resorts, boutique stays and other
+            hospitality assets across India. PreleaseHub brings owners, investors and
+            operators together through structured property information, qualified
+            introductions and dedicated transaction assistance.
           </motion.p>
 
           {/* CTA row: one filled, one outline; sellers get a quieter text link */}
@@ -372,13 +331,13 @@ export default function HeroSection() {
           className="group inline-flex items-center gap-2 self-start text-[0.9rem] font-semibold text-[var(--brand-blue-700)] hover:text-[var(--ink-900)]"
         >
           <span className="flex h-6 w-6 items-center justify-center rounded-full bg-emerald-100 text-[13px] text-emerald-700">₹</span>
-          <span className="underline decoration-[var(--brand-blue-200)] underline-offset-4 group-hover:decoration-[var(--ink-900)]">See what a hotel could earn you</span>
+          <span className="underline decoration-[var(--brand-blue-200)] underline-offset-4 group-hover:decoration-[var(--ink-900)]">Estimate a hotel&apos;s rent and income</span>
         </a>
             <Link
               href={CTA_LINKS[2].href}
               className="text-[0.9rem] font-semibold text-[var(--ink-700)] underline decoration-[var(--ink-200)] underline-offset-[6px] transition hover:text-[var(--navy)] hover:decoration-[var(--navy)]"
             >
-              Own a hotel? Sell or lease it
+              {CTA_LINKS[2].label}
             </Link>
           </motion.div>
 
@@ -392,37 +351,6 @@ export default function HeroSection() {
             ))}
           </motion.ul>
 
-          {/* micro stats — animated counters */}
-          <motion.div
-            {...fadeUp(0.4)}
-            className="mt-9 flex flex-wrap items-center gap-x-10 gap-y-3 border-t border-[var(--brand-blue-100)] pt-6"
-          >
-            {[
-              { val: 500, prefix: "",  suffix: "+",   label: "Verified assets" },
-              { val: 20, prefix: "₹", suffix: "Cr+", label: "Deals closed"    },
-              { val: 12,  prefix: "",  suffix: "+",   label: "Cities"          },
-            ].map(({ val, prefix, suffix, label }, i) => (
-              <motion.div
-                key={label}
-                whileHover={{ y: -2 }}
-                transition={{ type: "spring", stiffness: 400, damping: 18 }}
-                className="group flex cursor-default flex-col"
-              >
-                <span className="font-display text-[1.75rem] font-semibold leading-none tabular-nums text-[var(--ink-900)] transition-colors duration-200 group-hover:text-[var(--brand-blue-600)]">
-                  <AnimatedCounter
-                    target={val}
-                    prefix={prefix}
-                    suffix={suffix}
-                    duration={1.6}
-                    delay={0.5 + i * 0.12}
-                  />
-                </span>
-                <span className="mt-1.5 text-[12.5px] text-[var(--ink-500)] transition-colors duration-200 group-hover:text-[var(--ink-700)]">
-                  {label}
-                </span>
-              </motion.div>
-            ))}
-          </motion.div>
         </motion.div>
 
         {/* ═══ RIGHT image column — scroll + mouse parallax ═══ */}
@@ -575,12 +503,12 @@ export default function HeroSection() {
                   {SLIDES[activeSlide].stats.map(([k, v]) => (
                     <div key={k} className="bg-[#0d0f14] px-3 py-2.5">
                       <dt className="text-[11px] text-white/45">{k}</dt>
-                      <dd className={`mt-0.5 text-[1.05rem] font-bold tabular-nums ${k === "Yield" ? "text-[#5ee39a]" : "text-white"}`}>{v}</dd>
+                      <dd className={`mt-0.5 text-[1.05rem] font-bold tabular-nums ${k === "Gross yield" ? "text-[#5ee39a]" : "text-white"}`}>{v}</dd>
                     </div>
                   ))}
                 </motion.dl>
               </AnimatePresence>
-              <p className="mt-2 text-[10.5px] text-white/35">Indicative figures for this asset type</p>
+              <p className="mt-2 text-[10.5px] text-white/35">Illustrative example of this asset type, not a live listing. Gross yield excludes costs and is not a promised return.</p>
             </div>
           </motion.div>
         </motion.div>

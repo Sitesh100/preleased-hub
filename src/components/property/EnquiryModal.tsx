@@ -11,6 +11,7 @@ import AuthPopup from '@/src/components/auth/AuthPopup';
 import { getDashboardSession } from '@/src/lib/dashboard-auth';
 import { whatsappEnquiryLink } from '@/src/lib/whatsapp';
 import type { Property } from '@/src/types/property';
+import { track } from '@/src/lib/analytics';
 
 // One click = one enquiry. Name / mobile come from the registered account (backend uses req.user).
 function buildEnquiry(property: Property): ICreateInquiryRequest {
@@ -56,6 +57,7 @@ export default function EnquiryModal({ property, onClose }: EnquiryModalProps) {
     try {
       const res = await createInquiry(buildEnquiry(property)).unwrap();
       setState({ kind: 'done', leadId: (res.data as { id?: string })?.id });
+      track('show_interest_submit', { property_code: code, property_type: property.propertyType, city: property.city });
     } catch (err) {
       const message = (err as { data?: { message?: string } })?.data?.message ?? '';
       if (/already exists/i.test(message)) setState({ kind: 'done', already: true });
@@ -72,7 +74,7 @@ export default function EnquiryModal({ property, onClose }: EnquiryModalProps) {
   }, []);
 
   if (state.kind === 'auth') {
-    return <AuthPopup isOpen onClose={() => { if (!sent.current) onClose(); }} defaultTab="login" redirectToDashboard={false} onLoginSuccess={submit} />;
+    return <AuthPopup isOpen onClose={() => { if (!sent.current) onClose(); }} defaultTab="login" redirectToDashboard={false} onLoginSuccess={submit} reason="We need an account so a relationship manager can call you about this property: we use your name and mobile number, and do not share them with the owner without your agreement." />;
   }
 
   return (
@@ -118,11 +120,16 @@ export default function EnquiryModal({ property, onClose }: EnquiryModalProps) {
                 </h3>
                 <p className="mt-1 text-xs text-gray-500">{property.title} — {code}</p>
               </div>
-              <p className="flex items-center justify-center gap-2 rounded-xl bg-blue-50 px-4 py-3 text-sm font-medium text-[#0f3557]">
-                <Clock className="h-4 w-4 shrink-0" />
-                Our agent will connect with you within the next 24 hours.
-              </p>
-              {state.leadId && <p className="text-xs text-gray-400">Reference: {state.leadId}</p>}
+              {state.leadId && <p className="text-sm text-gray-600">Your reference: <b className="text-gray-900">{state.leadId}</b></p>}
+              <div className="rounded-xl bg-blue-50 px-4 py-3 text-left text-sm text-[#0f3557]">
+                <p className="flex items-center gap-2 font-semibold"><Clock className="h-4 w-4 shrink-0" /> What happens next</p>
+                <ol className="mt-2 list-decimal space-y-1 pl-5 text-[13px] leading-relaxed">
+                  <li>A relationship manager calls you on your registered number, usually within 24 hours.</li>
+                  <li>They understand your budget, purpose and timeline, and check with the owner.</li>
+                  <li>If it suits both sides, they arrange a meeting or site visit.</li>
+                </ol>
+                <p className="mt-2 text-[12px] text-[#0f3557]/80">Track progress under My Interests in your dashboard.</p>
+              </div>
               <button
                 onClick={onClose}
                 className="w-full rounded-xl bg-[#0f3557] py-2.5 text-sm font-semibold text-white transition hover:bg-[#0d2e4a]"

@@ -1,3 +1,5 @@
+import { useMemo, useSyncExternalStore } from 'react';
+
 export type DashboardRole = 'seller' | 'buyer' | 'lessee';
 
 export interface DashboardSession {
@@ -32,8 +34,10 @@ export function setDashboardSession(session: DashboardSession) {
 export function getDashboardSession(): DashboardSession | null {
   if (!isBrowser()) return null;
 
-  const raw = window.localStorage.getItem(SESSION_KEY);
+  return parseSession(window.localStorage.getItem(SESSION_KEY));
+}
 
+function parseSession(raw: string | null): DashboardSession | null {
   if (!raw) return null;
 
   try {
@@ -55,3 +59,19 @@ export function clearDashboardSession() {
   window.localStorage.removeItem(SESSION_KEY);
   window.localStorage.removeItem('preleasehub:isLoggedIn');
 }
+
+const onStorage = (cb: () => void) => {
+  window.addEventListener('storage', cb);
+  return () => window.removeEventListener('storage', cb);
+};
+
+// The stored session as render state: null on the server and during hydration, then the real value
+// (no hydration mismatch, no setState-in-effect). Redirects stay in effects that read getDashboardSession().
+export function useDashboardSession() {
+  const raw = useSyncExternalStore(onStorage, () => window.localStorage.getItem(SESSION_KEY), () => null);
+  return useMemo(() => parseSession(raw), [raw]);
+}
+
+// Phones start with the icon-only sidebar. The page renders nothing until the session loads,
+// so reading the viewport in the initial state can't cause a hydration mismatch.
+export const startSidebarOpen = () => typeof window === 'undefined' || !window.matchMedia('(max-width: 767px)').matches;

@@ -6,8 +6,8 @@ const STEPS = ['Received', 'Agent Assigned', 'Site Visit', 'Negotiation', 'Close
 // Admin pipeline statuses → step index above.
 function stepOf(status: string): number {
   if (status === 'Won') return 4;
-  if (['Negotiation', 'Documentation'].includes(status)) return 3;
-  if (['Plans Shared', 'Owner Coordination', 'Visit Planned'].includes(status)) return 2;
+  if (['Negotiation', 'LOI / Agreement'].includes(status)) return 3;
+  if (['Plans Shared', 'Owner Approval Pending', 'Owner Coordination', 'Visit Scheduled', 'Visit Completed'].includes(status)) return 2;
   if (status === 'New / Unassigned') return 0;
   return 1;
 }

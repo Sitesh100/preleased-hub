@@ -6,17 +6,19 @@ import { BellRing, CalendarCheck, Handshake, Inbox, UserCheck, Users } from 'luc
 import LeadProgress from './LeadProgress';
 import StatCard from './StatCard';
 import Badge from './Badge';
+import { MODE_LABEL, type SharedVisit, visitState, whenIST } from '@/src/lib/visits';
 import { useGetSellerReceivedInquiriesQuery } from '@/src/redux/features/property/propertyApi';
 import Pagination, { pageInfo } from "@/src/components/shared/Pagination";
 
 
-// Lister view of a lead: no prospect phone — PreleaseHub's agent coordinates both sides separately.
+// Lister view of a lead (guide §12.4): the prospect's role, never their name or phone —
+// PreleaseHub's relationship manager coordinates both sides and introduces them only with consent.
 type ListerLead = {
   id: string;
   property_name: string;
   property_code: string;
-  name: string;
   prospect_role: string;
+  visits?: SharedVisit[];
   interest: string;
   budget: string;
   timeline: string;
@@ -117,8 +119,8 @@ export default function LeadsTab() {
           <div>
             <h2 className="text-lg font-bold leading-tight text-slate-900">Enquiries on My Listings</h2>
             <p className="text-sm text-gray-500 mt-1">
-              Interested party contact details stay with PreleaseHub. Your assigned agent coordinates every call,
-              meeting and site visit.
+              You see who is interested by role only. Their name and contact details stay with PreleaseHub until they
+              agree to an introduction; your relationship manager coordinates every call, meeting and site visit.
             </p>
           </div>
         </div>
@@ -135,7 +137,7 @@ export default function LeadsTab() {
                   <div>
                     <p className="text-lg font-bold leading-tight text-slate-900">{lead.property_name}</p>
                     <p className="mt-2 text-sm text-slate-500">
-                      Enquiry {lead.id} • {lead.property_code} • {lead.name} ({lead.prospect_role})
+                      Enquiry {lead.id} • {lead.property_code} • Interested party: {lead.prospect_role}
                     </p>
                     <p className="text-sm text-slate-500 mt-1">
                       Interest: {lead.interest} • Budget: {lead.budget} • Timeline: {lead.timeline}
@@ -144,6 +146,13 @@ export default function LeadsTab() {
                       Received: {fmt(lead.created_at)}
                       {lead.visit_planned ? ` • Visit: ${lead.visit_date || 'date to be confirmed'}` : ''}
                     </p>
+                    {(lead.visits ?? []).filter((v) => v.status === 'scheduled').map((v) => (
+                      <p key={v.id} className="mt-2 flex flex-wrap items-center gap-2 rounded-xl bg-sky-50 px-3 py-2 text-sm text-sky-900">
+                        <CalendarCheck className="h-4 w-4 shrink-0" />
+                        {MODE_LABEL[v.mode]}: <b>{whenIST(v.scheduled_at)}</b>
+                        <span className="text-xs text-sky-700">({visitState(v).label})</span>
+                      </p>
+                    ))}
                     <div className="mt-3 flex flex-wrap items-center gap-2">
                       <Badge status={lead.status} />
                       <span className="inline-flex items-center gap-1 rounded-full border border-black/10 bg-[#f7f8fa] px-3 py-1 text-xs text-gray-500">

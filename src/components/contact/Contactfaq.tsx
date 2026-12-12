@@ -9,7 +9,7 @@ interface FAQItem {
 }
 
 const TRUST_FEATURES = [
-  "Every listing is reviewed before it goes live",
+  "Every listing is reviewed by our team before it goes live",
   "Hotels, resorts and hospitality property only",
   "Rent and lock-in shown on pre-leased listings",
   "A PreleaseHub agent follows up every enquiry",
@@ -19,7 +19,7 @@ const FAQS: FAQItem[] = [
   {
     question: "What is a pre-leased hospitality asset?",
     answer:
-      "A pre-leased hospitality asset is a hotel, resort, or hospitality property that already has a lease agreement in place with an operator before it is sold to an investor. This gives buyers immediate, predictable rental income from day one with a proven operator in place.",
+      "A pre-leased hospitality asset is a hotel, resort or hospitality property that already has a lease agreement with an operator when it is sold to an investor. The rent is contracted under that lease, but it is not guaranteed income: buyers should review the lease terms, the operator and the termination rights before committing.",
   },
   {
     question: "Who can use PreleaseHub?",
@@ -29,12 +29,12 @@ const FAQS: FAQItem[] = [
   {
     question: "What property types can be listed?",
     answer:
-      "We list hotels, boutique stays, resorts, serviced apartments, and other hospitality-focused properties across India. All listings go through our verified onboarding process to ensure quality and accuracy.",
+      "We list hotels, boutique stays, resorts, serviced apartments and other hospitality-focused properties across India. Our team reviews each listing before it is published; that review is not legal or financial due diligence.",
   },
   {
     question: "Does PreleaseHub help with investor leads?",
     answer:
-      "Yes. We actively connect verified investors with suitable opportunities. Our team assists with lead qualification, documentation guidance, and facilitating introductions between buyers, sellers, and operators.",
+      "Yes. When a buyer or operator shows interest, a relationship manager qualifies the enquiry, coordinates with the owner and arranges introductions and site visits.",
   },
   {
     question: "How soon will you reply?",

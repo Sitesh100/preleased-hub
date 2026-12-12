@@ -1,7 +1,7 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { Building2, CheckCircle2, Clock3, MapPin, Pencil, Plus, Trash2, X, XCircle } from 'lucide-react';
+import { Building2, CheckCircle2, Clock3, MapPin, Pencil, Plus, RefreshCw, Trash2, X, XCircle } from 'lucide-react';
 import Pagination, { pageInfo } from '@/src/components/shared/Pagination';
 import StatCard from './StatCard';
 import Badge from './Badge';
@@ -9,6 +9,7 @@ import PropertyListingForm, {
   type PropertyFormInitialValues,
 } from '@/src/components/post-property/PropertyListingForm';
 import {
+  useConfirmPropertyMutation,
   useDeletePropertyMutation,
   usePropertyViewQuery,
 } from '@/src/redux/features/property/propertyApi';
@@ -47,6 +48,20 @@ interface DashboardPropertyRow {
   area: string;
   interested: number;
   raw: ApiPropertyItem;
+  completeness: number | null;
+  expiry: { label: string; urgent: boolean } | null; // approved listings with an expiry date only
+}
+
+const DAY = 86_400_000;
+const shortDate = (iso: string) => new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+
+// Approved listings stay live until expires_at; within 14 days (or after) the owner is asked to reconfirm.
+function expiryOf(item: ApiPropertyItem): DashboardPropertyRow['expiry'] {
+  const expires = typeof item.expires_at === 'string' ? item.expires_at : null;
+  if (!expires || mapStatus(item) !== 'Active') return null;
+  const days = Math.ceil((new Date(expires).getTime() - Date.now()) / DAY);
+  if (days <= 0) return { label: `Expired ${shortDate(expires)} — hidden from the site`, urgent: true };
+  return { label: `Live until ${shortDate(expires)}`, urgent: days <= 14 };
 }
 
 function extractApiPropertyList(payload: unknown): ApiPropertyItem[] {
@@ -132,7 +147,8 @@ function formatPriceForListing(item: ApiPropertyItem) {
     return 'N/A';
   }
 
-  // Pre-leased or other: try annual rental income then monthly
+  // Pre-leased: asking price (the API's selling_price), else the older fields
+  if (item.selling_price != null && String(item.selling_price).trim() !== '') return formatPrice(item.selling_price);
   if (item.current_monthly_income !== undefined && String(item.current_monthly_income).trim() !== '') return `${formatPrice(item.current_monthly_income)}/mo`;
   if (item.expected_price_rent !== undefined && String(item.expected_price_rent).trim() !== '') return formatPrice(item.expected_price_rent);
   return 'N/A';
@@ -193,6 +209,17 @@ export default function PropertiesTab() {
   const n = (k: string) => String(summary[k] ?? 0);
 
   const [deleteProperty, { isLoading: isDeleting }] = useDeletePropertyMutation();
+  const [confirmProperty, { isLoading: isConfirming }] = useConfirmPropertyMutation();
+
+  async function handleConfirm(propertyId: string) {
+    setRowError(null);
+    try {
+      await confirmProperty(propertyId).unwrap();
+    } catch (error) {
+      const apiError = error as { data?: { message?: string }; error?: string };
+      setRowError(apiError?.data?.message ?? apiError?.error ?? 'Unable to confirm the listing. Please try again.');
+    }
+  }
 
   const properties = useMemo(() => extractApiPropertyList(data), [data]);
 
@@ -218,6 +245,8 @@ export default function PropertiesTab() {
           area: areaLabel,
           interested: 0,
           raw: property,
+          completeness: (property.completeness as { percent?: number } | undefined)?.percent ?? null,
+          expiry: expiryOf(property),
         };
       }),
     [properties]
@@ -271,7 +300,7 @@ export default function PropertiesTab() {
         <div className="mb-4 flex items-center justify-between">
           <div>
             <h2 className="text-lg font-bold text-slate-900">My Listings</h2>
-            <p className="text-xs text-slate-500">Listings go live after PreleaseHub verifies them.</p>
+            <p className="text-xs text-slate-500">Listings go live after PreleaseHub reviews them.</p>
           </div>
           <button
             onClick={handleAddListing}
@@ -287,11 +316,22 @@ export default function PropertiesTab() {
               <p className="mb-3 text-sm text-slate-500">Saving sends your changes to our team for review.</p>
             )}
             <PropertyListingForm
+              key={editingProperty?.id ?? 'new'}
               submitLabel={editingProperty ? 'Save changes' : 'Submit for review'}
               initialValues={editingProperty}
               onSuccess={handleFormSuccess}
               onCancel={editingProperty ? handleCancelEdit : undefined}
             />
+          </div>
+        )}
+
+        {rows.some((r) => r.expiry?.urgent) && (
+          <div className="mb-4 rounded-2xl border border-amber-200 bg-amber-50 px-5 py-4 text-sm text-amber-900">
+            <p className="font-semibold">Please confirm your listings are still available</p>
+            <p className="mt-1 text-amber-800">
+              Listings stay on the site for a fixed period so buyers only see current properties. Use{' '}
+              <b>Still available</b> on a listing below to keep it live; expired ones return immediately.
+            </p>
           </div>
         )}
 
@@ -338,6 +378,14 @@ export default function PropertiesTab() {
                           <p className="mt-0.5 flex items-center gap-1 truncate text-xs text-slate-500">
                             <MapPin className="h-3 w-3 shrink-0" /> {property.location}
                           </p>
+                          <p className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 text-[11px] text-slate-500">
+                            {property.completeness != null && (
+                              <span title="How much information the listing has. Not a verification.">{property.completeness}% complete</span>
+                            )}
+                            {property.expiry && (
+                              <span className={property.expiry.urgent ? 'font-semibold text-amber-700' : ''}>{property.expiry.label}</span>
+                            )}
+                          </p>
                         </div>
                       </div>
                     </td>
@@ -350,6 +398,15 @@ export default function PropertiesTab() {
                     
                     <td className="px-5 py-4">
                       <div className="flex items-center justify-end gap-1">
+                        {property.expiry?.urgent && (
+                          <button
+                            className="mr-1 inline-flex h-8 items-center gap-1 rounded-lg bg-amber-100 px-2.5 text-xs font-semibold text-amber-900 transition hover:bg-amber-200 disabled:opacity-60"
+                            onClick={() => handleConfirm(property.id)}
+                            disabled={isConfirming}
+                          >
+                            <RefreshCw className="h-3.5 w-3.5" /> Still available
+                          </button>
+                        )}
                         <button
                           aria-label="Edit"
                           title="Edit"

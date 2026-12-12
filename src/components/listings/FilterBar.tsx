@@ -3,13 +3,23 @@
 import React, { useState } from "react";
 import { SlidersHorizontal, Search } from "lucide-react";
 import { PropertyStatus } from "@/src/types/property";
+import { LEASE_STRUCTURE, OPERATIONAL_STATUS, PROPERTY_TYPE_OPTIONS as TYPES } from "@/src/lib/propertyFields";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 export type ListingFilterType = "All" | PropertyStatus;
 
 export interface FilterState {
   city: string;
+  state: string;
   area: string;
+  roomsMin: string;
+  roomsMax: string;
+  priceMinCr: string; // ₹ crore
+  priceMaxCr: string;
+  rentMinLakh: string; // ₹ lakh per month
+  rentMaxLakh: string;
+  operationalStatus: string;
+  leaseStructure: string;
   listingType: ListingFilterType;
   propertyType: string;
   propertyStatus: PropertyStatus;
@@ -17,7 +27,16 @@ export interface FilterState {
 
 export const defaultFilters: FilterState = {
   city: "",
+  state: "",
   area: "",
+  roomsMin: "",
+  roomsMax: "",
+  priceMinCr: "",
+  priceMaxCr: "",
+  rentMinLakh: "",
+  rentMaxLakh: "",
+  operationalStatus: "",
+  leaseStructure: "",
   listingType: "All",
   propertyType: "",
   propertyStatus: "Pre-Leased",
@@ -25,14 +44,7 @@ export const defaultFilters: FilterState = {
 
 // ─── Options ─────────────────────────────────────────────────────────────────
 
-const PROPERTY_TYPE_OPTIONS = [
-  { value: "", label: "Any type" },
-  { value: "1", label: "Hotel" },
-  { value: "2", label: "Resort" },
-  { value: "3", label: "Villa" },
-  { value: "4", label: "Service Apartment" },
-  { value: "5", label: "Holiday Home" },
-];
+const PROPERTY_TYPE_OPTIONS = [{ value: "", label: "Any type" }, ...TYPES.map((t) => ({ value: String(t.value), label: t.label }))];
 const STATUS_OPTIONS: ListingFilterType[] = ["All", "Pre-Leased", "Lease-Ready", "Sale"];
 
 // ─── Shared input class ───────────────────────────────────────────────────────
@@ -42,6 +54,19 @@ const inputCls =
 
 const selectCls =
   "w-full px-3 py-2 text-sm border border-slate-200 rounded-lg bg-white text-slate-800 focus:outline-none focus:border-blue-500 transition-colors appearance-none cursor-pointer";
+
+function Range({ label, min, max, onMin, onMax }: { label: string; min: string; max: string; onMin: (v: string) => void; onMax: (v: string) => void }) {
+  return (
+    <fieldset className="flex flex-col gap-1.5">
+      <legend className="mb-1.5 text-xs font-semibold text-slate-500 uppercase tracking-wide">{label}</legend>
+      <div className="flex items-center gap-2">
+        <input type="number" min={0} aria-label={`${label} from`} className={inputCls} placeholder="Min" value={min} onChange={(e) => onMin(e.target.value)} />
+        <span className="text-slate-400">–</span>
+        <input type="number" min={0} aria-label={`${label} to`} className={inputCls} placeholder="Max" value={max} onChange={(e) => onMax(e.target.value)} />
+      </div>
+    </fieldset>
+  );
+}
 
 // ─── Component ────────────────────────────────────────────────────────────────
 
@@ -76,7 +101,7 @@ const FilterBar: React.FC<FilterBarProps> = ({
           <input
             type="text"
             className="w-full pl-9 pr-4 py-2.5 text-sm border border-slate-200 rounded-lg bg-slate-50 text-slate-800 focus:outline-none focus:border-blue-500 transition-colors"
-            placeholder="city"
+            placeholder="City or location"
             value={filters.city}
             onChange={(e) => set("city", e.target.value)}
             onKeyDown={(e) => e.key === "Enter" && onApply(filters)}
@@ -133,17 +158,31 @@ const FilterBar: React.FC<FilterBarProps> = ({
       {/* ── Advanced filters (collapsible) ── */}
       {showAdvanced && (
         <div className="mt-4 pt-4 border-t border-slate-100 flex flex-col gap-4">
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
             <div className="flex flex-col gap-1.5">
-              <label className="text-xs font-semibold text-slate-500 uppercase tracking-wide">Property size (area)</label>
-              <input
-                type="number"
-                className={inputCls}
-                placeholder="Area"
-                value={filters.area}
-                min={0}
-                onChange={(e) => set("area", e.target.value)}
-              />
+              <label htmlFor="f-state" className="text-xs font-semibold text-slate-500 uppercase tracking-wide">State</label>
+              <input id="f-state" className={inputCls} placeholder="e.g. Rajasthan" value={filters.state} onChange={(e) => set("state", e.target.value)} />
+            </div>
+            <Range label="Rooms / keys" min={filters.roomsMin} max={filters.roomsMax} onMin={(v) => set("roomsMin", v)} onMax={(v) => set("roomsMax", v)} />
+            <div className="flex flex-col gap-1.5">
+              <label htmlFor="f-area" className="text-xs font-semibold text-slate-500 uppercase tracking-wide">Min built-up area (sq ft)</label>
+              <input id="f-area" type="number" className={inputCls} placeholder="e.g. 10000" value={filters.area} min={0} onChange={(e) => set("area", e.target.value)} />
+            </div>
+            <Range label="Asking price (₹ crore)" min={filters.priceMinCr} max={filters.priceMaxCr} onMin={(v) => set("priceMinCr", v)} onMax={(v) => set("priceMaxCr", v)} />
+            <Range label="Monthly rent (₹ lakh)" min={filters.rentMinLakh} max={filters.rentMaxLakh} onMin={(v) => set("rentMinLakh", v)} onMax={(v) => set("rentMaxLakh", v)} />
+            <div className="flex flex-col gap-1.5">
+              <label htmlFor="f-op" className="text-xs font-semibold text-slate-500 uppercase tracking-wide">Operating status</label>
+              <select id="f-op" className={selectCls} value={filters.operationalStatus} onChange={(e) => set("operationalStatus", e.target.value)}>
+                <option value="">Any</option>
+                {OPERATIONAL_STATUS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+              </select>
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <label htmlFor="f-lease" className="text-xs font-semibold text-slate-500 uppercase tracking-wide">Lease structure</label>
+              <select id="f-lease" className={selectCls} value={filters.leaseStructure} onChange={(e) => set("leaseStructure", e.target.value)}>
+                <option value="">Any</option>
+                {LEASE_STRUCTURE.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+              </select>
             </div>
 
             <div className="flex flex-col gap-1.5">
@@ -159,6 +198,7 @@ const FilterBar: React.FC<FilterBarProps> = ({
 
           </div>
 
+          <p className="text-xs text-slate-400">Confidential and “price on request” listings don&apos;t appear in number filters.</p>
           <div className="flex justify-end">
             <button
               onClick={() => onApply(filters)}

@@ -1,6 +1,5 @@
 "use client";
 
-import { listedDate } from "@/src/lib/date";
 import React, { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import FilterBar, {
@@ -12,111 +11,13 @@ import PropertyCard from "@/src/components/listings/PropertyCard";
 import AuthPopup from "@/src/components/auth/AuthPopup";
 import { Property, PropertySource, PropertyStatus } from "@/src/types/property";
 import { useLazyFilterPropertiesQuery } from "@/src/redux/features/property/propertyApi";
+import { normalizeApiProperties } from "@/src/lib/normalizeProperty";
 import Pagination, { pageInfo } from "@/src/components/shared/Pagination";
 
 const PAGE_SIZE = 9; // 3 rows of the 3-column grid
 
-function toNumber(value: unknown, fallback = 0): number {
-  const numericValue = Number(value);
-  return Number.isFinite(numericValue) ? numericValue : fallback;
-}
-
-function toText(value: unknown, fallback: string): string {
-  return typeof value === "string" && value.trim() ? value.trim() : fallback;
-}
-
-function toPropertyType(value: unknown): Property["propertyType"] {
-  const normalized = typeof value === "string" ? value.toLowerCase().trim() : String(value);
-
-  if (normalized === "hotel" || normalized === "1") return "Hotel";
-  if (normalized === "resort" || normalized === "2") return "Resort";
-  if (normalized === "villa" || normalized === "3") return "Villa";
-  if (normalized === "service apartment" || normalized === "service_apartment" || normalized === "4") return "Service Apartment";
-  if (normalized === "holiday home" || normalized === "holiday_home" || normalized === "5") return "Holiday Home";
-  return "Commercial";
-}
-
-function toPropertyStatus(value: unknown): PropertyStatus {
-  const normalized = typeof value === "string" ? value.toLowerCase().trim() : String(value);
-
-  if (normalized === "lease" || normalized === "lease-ready" || normalized === "2") {
-    return "Lease-Ready";
-  }
-  if (normalized === "sell" || normalized === "sale" || normalized === "1") {
-    return "Sale";
-  }
-  return "Pre-Leased";
-}
-
-function toImageUrl(value: unknown): string {
-  if (Array.isArray(value) && value.length > 0) {
-    const first = value[0];
-    if (first && typeof first === "object") {
-      const filePath = (first as { document_file?: unknown }).document_file;
-      if (typeof filePath === "string" && filePath.trim()) {
-        if (filePath.startsWith("http://") || filePath.startsWith("https://")) return filePath;
-        return `${process.env.NEXT_PUBLIC_MEDIA_BASE_URL || ""}${filePath}`;
-      }
-    }
-  }
-  if (typeof value === "string" && value.trim()) {
-    return value;
-  }
-  return "";
-}
-
-function normalizeApiProperties(payload: unknown): Property[] {
-  const responseData =
-    payload && typeof payload === "object" && "data" in payload
-      ? (payload as { data?: unknown }).data
-      : payload;
-
-  if (!Array.isArray(responseData)) {
-    return [];
-  }
-
-  const normalizedProperties: Property[] = [];
-  responseData.forEach((item, index) => {
-    if (!item || typeof item !== "object") return;
-    const property = item as Record<string, unknown>;
-    const id = toText(property.id, `API-${index + 1}`);
-    const listingType = toNumber(property.listing_type, 0);
-    const propertyStatus = toPropertyStatus(listingType);
-    const annualRentalIncome = toNumber(property.annual_rental_income, 0);
-    const sellingPrice = toNumber(property.selling_price, 0);
-    const expectedMonthlyRent = toNumber(property.expected_monthly_rent, 0);
-    const monthlyRent = listingType === 3 ? annualRentalIncome / 12 : expectedMonthlyRent;
-    const roi = listingType === 3 && sellingPrice > 0 ? (annualRentalIncome / sellingPrice) * 100 : 0;
-
-    normalizedProperties.push({
-      id,
-      slug: toText(property.slug, `${id.toLowerCase().replace(/\s+/g, "-")}-${index + 1}`),
-      source: "listings",
-      title: toText(property.property_name, `Property ${index + 1}`),
-      city: toText(property.city, "Unknown City"),
-      state: toText(property.location, toText(property.state, "")),
-      country: toText(property.country, "India"),
-      propertyType: toPropertyType(property.property_type),
-      areaInSqFt: toNumber(property.built_up_area, 0),
-      propertyPrice: sellingPrice,
-      monthlyRent,
-      roi,
-      imageUrl: toImageUrl(property.documents),
-      currency: "₹",
-      propertyStatus,
-      statusLabel: toText(property.status, propertyStatus),
-      listingType,
-      description: toText(property.property_description, "No description available."),
-      highlights: [],
-      amenities: [],
-      leaseTerm: toText(property.lock_in_period, "N/A"),
-      occupancyStatus: "N/A",
-      listedDate: listedDate(property.created_at),
-    });
-  });
-
-  return normalizedProperties;
-}
+// "2.5" crore -> 25000000 rupees; blank -> not sent.
+const scaled = (v: string, unit: number) => (v.trim() === "" ? undefined : Math.round(Number(v) * unit));
 
 function listingTypeFromFilter(listingType: ListingFilterType): string | undefined {
   if (listingType === "All") return undefined;
@@ -130,6 +31,7 @@ interface PropertyBrowserProps {
   source: PropertySource;
   emptyMessage?: string;
   initialIntent?: string | null;
+  initialTotal?: number; // total behind the server-rendered first page
 }
 
 function getStatusFromIntent(intent?: string | null): PropertyStatus {
@@ -145,10 +47,11 @@ export default function PropertyBrowser({
   source,
   emptyMessage = "No properties match your filters.",
   initialIntent = null,
+  initialTotal,
 }: PropertyBrowserProps) {
   const router = useRouter();
   const [authOpen, setAuthOpen] = useState(false);
-  const [pendingDetailProperty, setPendingDetailProperty] = useState<Property | null>(null);
+  const [pendingDetailProperty, setPendingDetailProperty] = useState<{ property: Property; interest: boolean } | null>(null);
   const [triggerFilterProperties, { data: filteredApiData, isFetching: isFiltering }] =
     useLazyFilterPropertiesQuery();
   const initialStatus = getStatusFromIntent(initialIntent);
@@ -181,6 +84,15 @@ export default function PropertyBrowser({
       property_type: nextFilters.propertyType || undefined,
       listing_type: listingTypeFromFilter(nextFilters.listingType),
       area: nextFilters.area || undefined,
+      state: nextFilters.state || undefined,
+      rooms_min: nextFilters.roomsMin || undefined,
+      rooms_max: nextFilters.roomsMax || undefined,
+      price_min: scaled(nextFilters.priceMinCr, 1e7),
+      price_max: scaled(nextFilters.priceMaxCr, 1e7),
+      rent_min: scaled(nextFilters.rentMinLakh, 1e5),
+      rent_max: scaled(nextFilters.rentMaxLakh, 1e5),
+      operational_status: nextFilters.operationalStatus || undefined,
+      lease_structure: nextFilters.leaseStructure || undefined,
     });
   }
 
@@ -218,34 +130,26 @@ export default function PropertyBrowser({
   }
 
   const pagination = pageInfo(filteredApiData);
-  const total = pagination?.total ?? filteredProperties.length;
-  const firstLoad = isFiltering && filteredApiData === undefined;
+  const total = pagination?.total ?? initialTotal ?? filteredProperties.length;
+  // Server-rendered cards stay visible while the client fetch runs.
+  const firstLoad = isFiltering && filteredApiData === undefined && properties.length === 0;
 
   function isLoggedIn(): boolean {
     return localStorage.getItem("preleasehub:isLoggedIn") === "true";
   }
 
-  function openPropertyDetails(property: Property) {
-    router.push(`/property/${property.slug}?source=${source}&id=${property.id}`);
+  // "?interest=1" opens the Show Interest form on the property page.
+  function openPropertyDetails({ property, interest }: { property: Property; interest: boolean }) {
+    router.push(`/property/${property.slug}${interest ? "?interest=1" : ""}`);
   }
 
-  function handleViewDetails(property: Property) {
+  function open(property: Property, interest: boolean) {
     if (!isLoggedIn()) {
-      setPendingDetailProperty(property);
+      setPendingDetailProperty({ property, interest });
       setAuthOpen(true);
       return;
     }
-
-    openPropertyDetails(property);
-  }
-
-  function handleContact(property: Property) {
-    const message = `Hi PreleaseHub, please share full structured details for ${property.title} in ${property.city}.`;
-    const whatsappUrl = `https://api.whatsapp.com/send/?phone=917566663242&text=${encodeURIComponent(
-      message
-    )}&type=phone_number&app_absent=0`;
-
-    window.open(whatsappUrl, "_blank", "noopener,noreferrer");
+    openPropertyDetails({ property, interest });
   }
 
   function handleLoginSuccess() {
@@ -256,7 +160,7 @@ export default function PropertyBrowser({
   }
 
   function handleShare(property: Property) {
-    const detailUrl = `${window.location.origin}/property/${property.slug}?source=${source}&id=${property.id}`;
+    const detailUrl = `${window.location.origin}/property/${property.slug}`;
 
     if (navigator.share) {
       navigator.share({ title: property.title, url: detailUrl });
@@ -301,8 +205,8 @@ export default function PropertyBrowser({
             <PropertyCard
               key={property.id}
               property={property}
-              onViewDetails={handleViewDetails}
-              onContact={handleContact}
+              onViewDetails={(p) => open(p, false)}
+              onShowInterest={(p) => open(p, true)}
               onShare={handleShare}
             />
           ))}

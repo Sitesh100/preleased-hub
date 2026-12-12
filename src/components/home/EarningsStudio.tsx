@@ -8,7 +8,6 @@ import { ArrowRight, Building2, Landmark, UserRound } from "lucide-react";
 /* Indicative market assumptions. Shown to the visitor under each calculator. */
 const ESCALATION = 0.15; // rent steps up 15% every 3 years: the common Indian lease clause
 const ESCALATION_EVERY = 3;
-const FD_RATE = 0.07; // bank fixed deposit, for comparison
 const OPEX_SHARE = 0.45; // staff, utilities, upkeep, OTA commission: share of room revenue
 
 const EASE = [0.22, 1, 0.36, 1] as const;
@@ -71,21 +70,20 @@ function InvestorView() {
     capital * (yieldPct / 100) * Math.pow(1 + ESCALATION, Math.floor(i / ESCALATION_EVERY)));
   const monthly = years[0] / 12;
   const total = years.reduce((a, b) => a + b, 0);
-  const fdYear = capital * FD_RATE;
-  const max = Math.max(...years, fdYear) * 1.1;
+  const max = Math.max(...years) * 1.1;
 
   return (
     <div className="grid gap-10 lg:grid-cols-[0.9fr_1.1fr] lg:gap-14">
       <div className="flex flex-col">
-        <p className="text-sm text-white/60">You receive every month</p>
+        <p className="text-sm text-white/60">Contracted rent per month (gross)</p>
         <p className="font-display mt-1 text-5xl font-semibold leading-none text-[#5ee39a] sm:text-[4rem]"><Count value={monthly} /></p>
         <p className="mt-3 max-w-[40ch] text-[15px] leading-relaxed text-white/70">
-          A pre-leased hotel is already let to an operator on a long lock-in. You buy it and the rent starts with the sale deed — no vacancy, no running the hotel.
+          A pre-leased hotel is already let to an operator under a signed lease. Rent is contracted, not guaranteed: check the operator, the lock-in and the termination terms before you buy.
         </p>
 
         <div className="mt-8 space-y-6">
           <Slider label="Property price" value={price} min={2} max={50} step={0.5} onChange={setPrice} display={inr(capital)} />
-          <Slider label="Rental yield" value={yieldPct} min={6} max={11} step={0.1} onChange={setYieldPct} display={`${yieldPct.toFixed(1)}% a year`} />
+          <Slider label="Gross rental yield" value={yieldPct} min={6} max={11} step={0.1} onChange={setYieldPct} display={`${yieldPct.toFixed(1)}% a year`} />
         </div>
 
         <dl className="mt-8 grid grid-cols-2 gap-px overflow-hidden rounded-2xl bg-white/10">
@@ -94,12 +92,12 @@ function InvestorView() {
             <dd className="mt-1 text-xl font-bold text-white"><Count value={total} /></dd>
           </div>
           <div className="bg-[#0b1a33] p-4">
-            <dt className="text-xs text-white/55">Same money in a bank FD</dt>
-            <dd className="mt-1 text-xl font-bold text-white/60"><Count value={fdYear * 10} /></dd>
+            <dt className="text-xs text-white/55">Rent in year 1</dt>
+            <dd className="mt-1 text-xl font-bold text-white"><Count value={years[0]} /></dd>
           </div>
         </dl>
         <p className="mt-3 text-xs text-white/40">
-          Indicative. Assumes {Math.round(ESCALATION * 100)}% rent escalation every {ESCALATION_EVERY} years and FD at {Math.round(FD_RATE * 100)}%. Excludes property appreciation and tax.
+          Illustrative gross estimate. Assumes {Math.round(ESCALATION * 100)}% rent escalation every {ESCALATION_EVERY} years and rent paid in full. Excludes expenses, vacancy, tax, financing and default. Not a promise of return.
         </p>
       </div>
 
@@ -132,17 +130,15 @@ function InvestorView() {
           </div>
         </div>
 
-        {/* 10-year rent, stepping up with escalation, against FD interest */}
+        {/* 10-year contracted rent, stepping up with escalation */}
         <div ref={chartRef} className="flex flex-1 flex-col justify-between rounded-2xl border border-white/10 bg-white/[0.04] p-5">
           <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-white/55">
-            <span>Yearly rent you collect</span>
+            <span>Yearly contracted rent (gross)</span>
             <span className="flex items-center gap-4">
               <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-sm bg-[#5f95d4]" /> Rent</span>
-              <span className="flex items-center gap-1.5"><span className="h-px w-4 border-t border-dashed border-amber-300" /> FD interest</span>
             </span>
           </div>
           <div className="relative mt-6 flex h-60 items-end gap-2 sm:gap-3">
-            <div className="pointer-events-none absolute inset-x-0 border-t border-dashed border-amber-300/80" style={{ bottom: `${(fdYear / max) * 100}%` }} />
             {years.map((v, i) => {
               const step = i % ESCALATION_EVERY === 0 && i > 0;
               return (
@@ -193,7 +189,7 @@ function OperatorView() {
   return (
     <div className="grid gap-10 lg:grid-cols-[0.9fr_1.1fr] lg:gap-14">
       <div className="flex flex-col">
-        <p className="text-sm text-white/60">{profit >= 0 ? "You keep every month" : "Monthly shortfall"}</p>
+        <p className="text-sm text-white/60">{profit >= 0 ? "Estimated monthly operating surplus" : "Estimated monthly shortfall"}</p>
         <p className={`font-display mt-1 text-5xl font-semibold leading-none sm:text-[4rem] ${profit >= 0 ? "text-[#5ee39a]" : "text-rose-300"}`}>
           <Count value={Math.abs(profit) / 12} />
         </p>
@@ -208,7 +204,7 @@ function OperatorView() {
           <Slider label="Rent to owner" value={rentL} min={1} max={60} step={0.5} onChange={setRentL} display={`₹${rentL} L / month`} />
         </div>
         <p className="mt-6 text-xs text-white/40">
-          Indicative. Room revenue only; running costs taken as {Math.round(OPEX_SHARE * 100)}% of revenue. Excludes F&amp;B, fit-out and tax.
+          Indicative. Room revenue only; running costs taken as {Math.round(OPEX_SHARE * 100)}% of revenue. Excludes F&amp;B, fit-out and tax. An estimate, not a forecast.
         </p>
       </div>
 
@@ -288,10 +284,10 @@ export default function EarningsStudio() {
         <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
           <div>
             <h2 className="font-display max-w-[16ch] text-4xl font-semibold leading-[1.04] sm:text-[3.4rem]">
-              See what a hotel can earn you
+              Estimate a hotel&apos;s rent and operating income
             </h2>
             <p className="mt-4 max-w-[52ch] text-base text-white/65">
-              Move the sliders. Investors collect fixed rent from day one; operators keep the room income above the rent.
+              Move the sliders for a simple gross estimate. Investors compare contracted rent with the price; operators compare room income with rent and running costs.
             </p>
           </div>
           <div role="tablist" aria-label="Choose your goal" className="inline-flex self-start rounded-full border border-white/15 bg-white/5 p-1 lg:self-auto">
@@ -330,7 +326,7 @@ export default function EarningsStudio() {
           >
             {active.cta} <ArrowRight className="h-4 w-4" />
           </Link>
-          <p className="text-sm text-white/55">Every listing is verified by PreleaseHub, and an agent walks you through the numbers before you commit.</p>
+          <p className="text-sm text-white/55">Every listing is reviewed by our team before it goes live, and a relationship manager walks you through the information available. These figures are estimates, not investment advice.</p>
         </div>
       </div>
     </section>

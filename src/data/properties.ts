@@ -1,6 +1,10 @@
 import { Property, PropertySource } from "@/src/types/property";
 
-export const listingProperties: Property[] = [
+// Sample data (not imported by the app). Phase 2 fields default to "not provided".
+type SampleProperty = Omit<Property, "typeId" | "isConfidential" | "priceOnRequest" | "keyRange" | "api">;
+const withDefaults = (p: SampleProperty): Property => ({ ...p, typeId: 0, isConfidential: false, priceOnRequest: false, keyRange: null, api: {} });
+
+export const listingProperties: Property[] = ([
   {
     id: "LST-001",
     slug: "31-key-running-hotel-indore",
@@ -94,7 +98,7 @@ export const listingProperties: Property[] = [
     occupancyStatus: "90% occupied",
     listedDate: "19 Mar 2026",
   },
-];
+] as SampleProperty[]).map(withDefaults);
 
 export const allProperties = [...listingProperties];
 

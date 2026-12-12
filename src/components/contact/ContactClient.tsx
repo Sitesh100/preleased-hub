@@ -11,15 +11,16 @@ export default function ContactUsPage() {
         <div className="mx-auto max-w-7xl px-6 text-center">
           <span className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-4 py-1 text-sm text-white/90 backdrop-blur">
             <span className="h-2 w-2 rounded-full bg-[#f0c040]" />
-            We respond fast — usually within 24 hours
+            Monday to Saturday, 10am to 7pm IST
           </span>
 
           <h1 className="mt-6 font-display text-4xl font-bold text-white md:text-5xl">
-            Let owners, investors, and operators connect faster
+            Tell us what you are looking for
           </h1>
 
           <p className="mx-auto mt-4 max-w-2xl text-lg leading-relaxed text-white/80">
-            Use this page for direct inquiries, partnerships, and guided hospitality transactions.
+            Whether you own a hospitality property, want to invest, or are searching for an operating opportunity,
+            share a few details and the relevant PreleaseHub team will contact you.
           </p>
 
           <div className="mt-8 flex flex-wrap justify-center gap-3">
@@ -33,7 +34,7 @@ export default function ContactUsPage() {
               href="/listings"
               className="rounded-full border border-white/20 bg-white/10 px-6 py-3 text-sm font-semibold text-white backdrop-blur transition hover:bg-white/15"
             >
-              Browse listings
+              Explore properties
             </a>
           </div>
         </div>

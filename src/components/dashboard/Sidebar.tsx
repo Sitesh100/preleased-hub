@@ -16,8 +16,9 @@ export interface SidebarItem<T extends string> {
 }
 
 const SELLER_ITEMS: SidebarItem<NavItem>[] = [
-  { id: 'properties', label: 'My Properties', icon: LayoutGrid },
-  { id: 'leads', label: 'Lead Inquiries', icon: MessageSquare },
+  // Guide §12.4: the seller's home is interested leads and meeting updates; listings are a separate area.
+  { id: 'leads', label: 'Interested Leads', icon: MessageSquare },
+  { id: 'properties', label: 'My Listings', icon: LayoutGrid },
 ];
 
 interface SidebarProps<T extends string> {

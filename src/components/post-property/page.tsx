@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { useSelector } from "react-redux";
 import { Camera, FileText, IndianRupee, LockKeyhole, MessageCircle, MapPin } from "lucide-react";
 import PropertyListingForm from "@/src/components/post-property/PropertyListingForm";
@@ -25,10 +25,10 @@ const PREPARE = [
 ] as const;
 
 const WHY = [
-  "Reach 2,000+ verified hospitality investors",
+  "Present your property to buyers, investors and hotel operators",
   "A dedicated relationship manager for your listing",
-  "Closure support within 45 days for suitable assets",
-  "Zero listing fee, you pay only on success",
+  "Site visits and meetings coordinated with interested parties",
+  "Submitting a listing is free",
 ] as const;
 
 function SignInGate() {
@@ -113,7 +113,11 @@ function HelpCard() {
 }
 
 export default function PostPropertyPage() {
-  const loggedIn = Boolean(useSelector(selectCurrentToken));
+  const token = useSelector(selectCurrentToken);
+  // The token is restored from storage on the client, possibly before hydration; render the server's
+  // (signed-out) markup first so the two match, then switch.
+  const hydrated = useSyncExternalStore(() => () => {}, () => true, () => false);
+  const loggedIn = hydrated && Boolean(token);
 
   return (
     <main id="main" className="min-h-screen bg-(--brand-blue-50)">
@@ -123,7 +127,7 @@ export default function PostPropertyPage() {
             List your hotel or resort
           </h1>
           <p className="mt-3 text-[16px] leading-relaxed text-slate-600">
-            Sell it, lease it to an operator, or sell it with the tenant in place. Listing is free.
+            Sell it, lease it to an operator, or sell it with the tenant in place. Submitting a listing is free. A submitted listing is reviewed by our team; it is not automatically a legally or financially verified asset.
           </p>
         </header>
 

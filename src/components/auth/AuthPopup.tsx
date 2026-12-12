@@ -35,6 +35,7 @@ interface AuthPopupProps {
   defaultTab?: Tab;
   onLoginSuccess?: () => void;
   redirectToDashboard?: boolean;
+  reason?: string; // why an account is needed here (guide §12.2 step 2)
 }
 
 export default function AuthPopup({
@@ -43,6 +44,7 @@ export default function AuthPopup({
   defaultTab = 'login',
   onLoginSuccess,
   redirectToDashboard = true,
+  reason,
 }: AuthPopupProps) {
   const router = useRouter();
   const dispatch = useDispatch<AppDispatch>();
@@ -278,7 +280,7 @@ export default function AuthPopup({
           {/* Header */}
           <div className="flex items-center justify-between px-6 pt-5 pb-4 border-b border-gray-100">
             <div className="flex items-center gap-2">
-              <span className="text-[15px] font-semibold text-gray-900">PrereleaseHub Access</span>
+              <span className="text-[15px] font-semibold text-gray-900">PreleaseHub Access</span>
             </div>
             <button
               onClick={onClose}
@@ -287,6 +289,8 @@ export default function AuthPopup({
               <X className="h-4 w-4" />
             </button>
           </div>
+
+          {reason && <p className="mx-6 mt-4 rounded-xl bg-blue-50 px-4 py-3 text-sm leading-relaxed text-[#0f3557]">{reason}</p>}
 
           {/* Tab Switcher */}
           <div className="px-6 pt-4">

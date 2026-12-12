@@ -1,7 +1,15 @@
+import type { Metadata } from 'next'
 import About from '@/src/components/About/page'
 import ContactBar from '@/src/components/contact/Contactbar'
 import ContactFAQ from '@/src/components/contact/Contactfaq'
 import React from 'react'
+
+export const metadata: Metadata = {
+  title: { absolute: 'About PreleaseHub – Hospitality Real Estate Platform' },
+  description:
+    'PreleaseHub is a hospitality real estate platform for India helping owners, investors and hotel operators buy, sell and lease hotels and resorts.',
+  alternates: { canonical: '/about' },
+}
 
 const Aboutpage = () => {
   return (

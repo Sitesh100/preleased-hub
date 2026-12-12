@@ -10,33 +10,28 @@ import PropertiesTab from '@/src/components/dashboard/PropertiesTab';
 import LeadsTab from '@/src/components/dashboard/LeadsTab';
 import {
   clearDashboardSession,
-  DashboardSession,
   getDashboardSession,
+  startSidebarOpen,
+  useDashboardSession,
 } from '@/src/lib/dashboard-auth';
 import { setLogOut } from '@/src/redux/features/auth/authSlice';
 import type { AppDispatch } from '@/src/redux/store';
 
 const TITLES: Record<NavItem, { heading: string; sub: string }> = {
-  properties: { heading: 'My Properties', sub: 'Manage your hospitality listings and track their approval' },
-  leads: { heading: 'Lead Inquiries', sub: 'Interest received on your listings, handled by your PreleaseHub agent' },
+  properties: { heading: 'My Listings', sub: 'Manage your hospitality listings and track their approval' },
+  leads: { heading: 'Interested Leads', sub: 'Interest and meetings on your listings, coordinated by your PreleaseHub relationship manager' },
 };
 
 export default function SellerDashboardPage() {
   const router = useRouter();
   const dispatch = useDispatch<AppDispatch>();
-  const [session, setSession] = useState<DashboardSession | null>(null);
-  const [active, setActive] = useState<NavItem>('properties');
-  const [sidebarOpen, setSidebarOpen] = useState(true);
-  // Phones get the icon-only rail so the page keeps its width.
-  useEffect(() => { if (window.matchMedia("(max-width: 767px)").matches) setSidebarOpen(false); }, []);
+  const session = useDashboardSession();
+  const [active, setActive] = useState<NavItem>('leads');
+  const [sidebarOpen, setSidebarOpen] = useState(startSidebarOpen);
 
   useEffect(() => {
     const current = getDashboardSession();
-    if (!current || current.role !== 'seller') {
-      router.replace('/dashboard');
-      return;
-    }
-    setSession(current);
+    if (!current || current.role !== 'seller') router.replace('/dashboard');
   }, [router]);
 
   if (!session || session.role !== 'seller') {
@@ -51,7 +46,6 @@ export default function SellerDashboardPage() {
         onLogout={() => {
           dispatch(setLogOut());
           clearDashboardSession();
-          setSession(null);
           router.replace('/');
         }}
         open={sidebarOpen}
